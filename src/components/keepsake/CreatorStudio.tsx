@@ -53,7 +53,7 @@ interface CreatorStudioProps {
   onBackHome: () => void;
 }
 
-type CreatorStep = 0 | 1 | 2 | 3;
+type CreatorStep = 0 | 1 | 2;
 
 const MODES: NoteMode[] = ["newyear", "friends", "crush"];
 
@@ -88,7 +88,6 @@ function buildDefaultChoices(mode: NoteMode, lang: AppLang): CustomChoiceDef[] {
 
 export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   lang,
-  onLangChange,
   onPreviewNote,
   onOpenInbox,
   onBackHome,
@@ -159,17 +158,6 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
       setCustomChoices(buildDefaultChoices(nextMode, lang));
     }
     setSavedResult(null);
-  };
-
-  const handleLangSelect = (nextLang: AppLang) => {
-    onLangChange(nextLang);
-    const allCurrentTemplates = STARTER_TEMPLATES[mode][lang].map((t) => t.text);
-    if (allCurrentTemplates.includes(note)) {
-      setNote(STARTER_TEMPLATES[mode][nextLang][0].text);
-    }
-    if (!choicesCustomized) {
-      setCustomChoices(buildDefaultChoices(mode, nextLang));
-    }
   };
 
   const handleImagePick = async (index: number, file: File | undefined) => {
@@ -339,7 +327,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
 
   const handleSealAndSave = async () => {
     if (!validateLetterStep()) {
-      setStep(1);
+      setStep(0);
       return;
     }
 
@@ -364,7 +352,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         audio: uploadedAudio,
       });
       setSavedResult(result);
-      setStep(3);
+      setStep(2);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Failed saving note:", err);
@@ -441,7 +429,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     setStorySaved(false);
     setUploadedAudio(null);
     setAudioError(null);
-    setStep(1);
+    setStep(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -473,17 +461,16 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   return (
     <section className="min-h-[calc(100vh-5rem)] py-10 sm:py-12 px-4 sm:px-6">
       <div className="w-full max-w-4xl mx-auto">
-        {/* Clean 4-step creator progress strip */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 sm:gap-9 mb-8 sm:mb-10 text-[11px] sm:text-[12px] tracking-[0.12em] sm:tracking-[0.14em] uppercase">
+        {/* Minimal 3-step creator strip */}
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-10 mb-8 text-[11px] sm:text-[12px] tracking-[0.14em] uppercase">
           {[
-            { id: 0, label: lang === "bn" ? "০১ আবহ" : "01 Mood" },
-            { id: 1, label: lang === "bn" ? "০২ চিঠি" : "02 Letter" },
-            { id: 2, label: lang === "bn" ? "০৩ ছবি ও পছন্দ" : "03 Photos & Choices" },
-            { id: 3, label: lang === "bn" ? "০৪ শেয়ার" : "04 Share" },
+            { id: 0, label: lang === "bn" ? "০১ চিঠি" : "01 Letter" },
+            { id: 1, label: lang === "bn" ? "০২ ছবি ও গান" : "02 Photos & Song" },
+            { id: 2, label: lang === "bn" ? "০৩ লিংক" : "03 Share" },
           ].map((item) => {
             const active = step === item.id;
             const unlocked =
-              item.id <= step || (item.id === 3 && Boolean(savedResult));
+              item.id <= step || (item.id === 2 && Boolean(savedResult));
             return (
               <button
                 key={item.id}
@@ -491,7 +478,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 disabled={!unlocked}
                 onClick={() => {
                   if (!unlocked) return;
-                  if (item.id < 3 && step === 3) setSavedResult(null);
+                  if (item.id < 2 && step === 2) setSavedResult(null);
                   setStep(item.id as CreatorStep);
                 }}
                 className={cn(
@@ -513,167 +500,78 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         </div>
 
         <AnimatePresence mode="wait">
-          {/* STEP 1: Pick Mode & Language */}
+          {/* STEP 1: Direct Letter Composer with compact 1-row mood switcher */}
           {step === 0 && (
             <motion.div
               key="c-step-0"
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <div className="text-center max-w-2xl mx-auto mb-10">
-                <h1 className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] text-balance mb-3">
-                  {copy.creatorHeading1}
-                </h1>
-                <p className="text-[15px] text-[#564C44] mb-6">
-                  {copy.creatorSub1}
-                </p>
-
-                <div
-                  role="group"
-                  aria-label="Choose note language"
-                  className="inline-flex items-center p-1 bg-[#E7DEC9] border border-[#CFC3AF]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleLangSelect("en")}
-                    className={cn(
-                      "px-5 py-2 text-sm font-medium transition-colors cursor-pointer",
-                      lang === "en"
-                        ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs"
-                        : "text-[#564C44] hover:text-[#211D1A]",
-                    )}
-                  >
-                    English
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleLangSelect("bn")}
-                    className={cn(
-                      "px-5 py-2 text-sm font-medium transition-colors cursor-pointer",
-                      lang === "bn"
-                        ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs"
-                        : "text-[#564C44] hover:text-[#211D1A]",
-                    )}
-                  >
-                    বাংলা
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-                {MODES.map((m, idx) => {
-                  const info = MODE_INFO[m];
-                  const selected = mode === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleModeSelect(m)}
-                      aria-pressed={selected}
-                      className={cn(
-                        "group relative flex flex-col h-full text-left cotton-sheet border transition-colors cursor-pointer overflow-visible",
-                        selected
-                          ? "border-[#8C3A45] shadow-[0_18px_40px_-20px_rgba(140,58,69,0.38)]"
-                          : "border-[#D5C9B6] hover:border-[#9E7D4B]",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 w-14 h-4 z-20",
-                          idx === 0
-                            ? "washi-cream -rotate-[4deg]"
-                            : idx === 1
-                              ? "washi-sage rotate-[3deg]"
-                              : "washi-rose -rotate-[2deg]",
-                        )}
-                      />
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE3D7]">
-                        <img
-                          src={info.image}
-                          alt={info.alt}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </div>
-                      <div className="flex flex-col flex-1 p-5">
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span className="text-[11px] tracking-[0.16em] uppercase text-[#70645A]">
-                            {lang === "bn" ? info.subtitleBn : info.subtitleEn}
-                          </span>
-                          {selected && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#8C3A45]">
-                              <Check className="w-3.5 h-3.5" strokeWidth={2} />
-                              {lang === "bn" ? "বাছাই হয়েছে" : "Selected"}
-                            </span>
-                          )}
-                        </div>
-                        <h2 className="font-serif text-2xl font-medium text-[#211D1A] mb-2">
-                          {lang === "bn" ? info.titleBn : info.titleEn}
-                        </h2>
-                        <p className="text-sm leading-relaxed text-[#564C44] mt-auto">
-                          {lang === "bn" ? info.descBn : info.descEn}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-10 pt-6 border-t border-[#DFD5C3] flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={onBackHome}
-                  className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px]"
-                >
-                  <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
-                  <span>{copy.back}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="group inline-flex items-center gap-2 px-7 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer min-h-[46px]"
-                >
-                  <span>{lang === "bn" ? "চিঠি ও পরিচয় লেখো" : "Write Your Letter"}</span>
-                  <ArrowRight
-                    className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                    strokeWidth={1.7}
-                  />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* STEP 2: Identity (Named vs Anonymous + Hint), Envelope Heading & Letter */}
-          {step === 1 && (
-            <motion.div
-              key="c-step-1"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-2xl mx-auto"
             >
-              <div className="text-center mb-9">
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A] mb-2">
+              <div className="text-center mb-7">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A]">
                   {copy.creatorHeading2}
                 </h1>
-                <p className="text-[15px] text-[#564C44]">{copy.creatorSub2}</p>
               </div>
 
               <div className="relative">
                 <div
                   aria-hidden="true"
-                  className="hidden sm:block absolute -inset-2.5 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet rotate-[1.2deg]"
+                  className="hidden sm:block absolute -inset-2.5 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet rotate-[1.1deg]"
                 />
                 <div
                   aria-hidden="true"
                   className="washi-tape washi-sage absolute -top-3 left-8 w-20 h-5 -rotate-[5deg] z-20"
                 />
-                <BrassPaperclip className="absolute -top-6 right-7 w-7 h-16 rotate-[5deg] z-20" />
+                <BrassPaperclip className="hidden sm:block absolute -top-6 right-7 w-7 h-16 rotate-[5deg] z-20" />
 
                 <div className="relative cotton-sheet border border-[#D5C9B6] p-6 sm:p-10 space-y-6">
+                  {/* Compact 1-tap Mood Switcher (no extra screen!) */}
+                  <div>
+                    <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2">
+                      {lang === "bn" ? "কার জন্য" : "For"}
+                    </span>
+                    <div
+                      role="group"
+                      aria-label="Choose note mood"
+                      className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
+                    >
+                      {MODES.map((m) => {
+                        const selected = mode === m;
+                        const shortLabel =
+                          m === "newyear"
+                            ? lang === "bn"
+                              ? "নববর্ষ"
+                              : "New Year"
+                            : m === "friends"
+                              ? lang === "bn"
+                                ? "বন্ধু"
+                                : "Friend"
+                              : lang === "bn"
+                                ? "প্রথম হ্যালো"
+                                : "Crush";
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => handleModeSelect(m)}
+                            aria-pressed={selected}
+                            className={cn(
+                              "min-h-[40px] py-2 px-2 text-[12px] sm:text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap",
+                              selected
+                                ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
+                                : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
+                            )}
+                          >
+                            {shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Recipient Name */}
                   <div>
                     <label
@@ -732,12 +630,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     </div>
 
                     {isAnonymous ? (
-                      <div className="space-y-2.5">
-                        <p className="text-xs text-[#564C44] leading-relaxed">
-                          {lang === "bn"
-                            ? "খামে ও চিঠিতে তোমার নামের বদলে “গোপন একজন মানুষ” দেখাবে। চাইলে ছোট একটা ইঙ্গিত (hint) যোগ করতে পারো।"
-                            : "The envelope and letter will show “Someone who cares” instead of your name. You can add an optional clue below."}
-                        </p>
+                      <div className="space-y-2">
                         <label
                           htmlFor="c-hint"
                           className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44]"
@@ -870,78 +763,87 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     </p>
                   )}
 
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5DEC9]">
+                  {saveError && (
+                    <p
+                      role="alert"
+                      className="px-4 py-2.5 border border-[#8C3A45]/35 bg-[#8C3A45]/8 text-sm text-[#732D37]"
+                    >
+                      {saveError}
+                    </p>
+                  )}
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5DEC9]">
                     <button
                       type="button"
-                      onClick={() => setStep(0)}
+                      onClick={onBackHome}
                       className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px]"
                     >
                       <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
                       <span>{copy.back}</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (validateLetterStep()) {
-                          setStep(2);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }
-                      }}
-                      className="group inline-flex items-center gap-2 px-7 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer min-h-[46px]"
-                    >
-                      <span>
-                        {lang === "bn" ? "ছবি ও পছন্দ সাজাও" : "Photos & Choice Options"}
-                      </span>
-                      <ArrowRight
-                        className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                        strokeWidth={1.7}
-                      />
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void handleSealAndSave()}
+                        className="inline-flex items-center gap-2 px-5 py-3 border border-[#8C3A45]/45 bg-[#FCF9F2] text-[#8C3A45] text-sm font-medium hover:bg-[#8C3A45]/8 transition-colors cursor-pointer min-h-[46px] disabled:opacity-60"
+                      >
+                        {saving ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : null}
+                        <span>{lang === "bn" ? "সরাসরি লিংক বানাও" : "Create Link Now"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (validateLetterStep()) {
+                            setStep(1);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }
+                        }}
+                        className="group inline-flex items-center gap-2 px-6 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer min-h-[46px]"
+                      >
+                        <span>
+                          {lang === "bn" ? "ছবি ও গান যোগ করো" : "Add Photos & Song"}
+                        </span>
+                        <ArrowRight
+                          className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                          strokeWidth={1.7}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </motion.div>
           )}
 
-          {/* STEP 3: Full 4 Photo Card Uploads + Custom Choice Options Editor */}
-          {step === 2 && (
+          {/* STEP 2: Optional Photos, Choices & MP3 Song */}
+          {step === 1 && (
             <motion.div
-              key="c-step-2"
-              initial={{ opacity: 0, y: 14 }}
+              key="c-step-1"
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-3xl mx-auto space-y-8"
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-3xl mx-auto space-y-7"
             >
-              <div className="text-center max-w-2xl mx-auto">
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A] mb-2">
-                  {lang === "bn"
-                    ? "নিজের ছবি ও পছন্দের অপশন সাজাও"
-                    : "Customize prints & choice options"}
+              <div className="text-center max-w-xl mx-auto">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A]">
+                  {lang === "bn" ? "ছবি, অপশন ও গান (ঐচ্ছিক)" : "Photos, options & song (optional)"}
                 </h1>
-                <p className="text-[15px] text-[#564C44]">
-                  {lang === "bn"
-                    ? "আপলোড করা ছবিগুলো স্বয়ংক্রিয়ভাবে কম্প্রেস হয়ে ক্লাউডে সেভ হবে — প্রাপক অন্য ফোনেও দেখতে পাবে।"
-                    : "Uploaded photos are compressed automatically and saved securely so Person B sees them on any device."}
-                </p>
               </div>
 
               {/* 4 Keepsake Prints Editor */}
               <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#E5DEC9]">
-                  <div>
-                    <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
-                      {lang === "bn"
-                        ? "৪টি স্মৃতির ছবি কার্ড"
-                        : "Four Keepsake Photo Prints"}
-                    </h2>
-                    <p className="text-xs text-[#70645A] mt-1">
-                      {lang === "bn"
-                        ? "প্রতিটি কার্ডে নিজের ছবি দাও আর চাইলে উপরের নাম (যেমন: প্রথম দেখা, সেরা স্মৃতি) নির্বাচন করো।"
-                        : "Swap any photo and pick a quick preset title (or write your own). Blank fields use the defaults."}
-                    </p>
-                  </div>
+                  <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
+                    {lang === "bn"
+                      ? "৪টি স্মৃতির ছবি"
+                      : "Four Memory Photos"}
+                  </h2>
                   <span className="text-xs text-[#70645A] tabular-nums">
                     {uploadedCount} / 4{" "}
                     {lang === "bn" ? "টি ছবি আপলোড হয়েছে" : "custom photos added"}
@@ -1148,14 +1050,9 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                   <div>
                     <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
                       {lang === "bn"
-                        ? "দেখা / পছন্দের ৩টি অপশন"
-                        : "Chapter 04 Choice Options"}
+                        ? "পছন্দের ৩টি অপশন"
+                        : "Choice Options"}
                     </h2>
-                    <p className="text-xs text-[#70645A] mt-1">
-                      {lang === "bn"
-                        ? "প্রাপক কোনটি পছন্দ করে (যেমন: কফি, সিনেমা বা শুধু নোট) তা ইচ্ছেমতো পরিবর্তন করো।"
-                        : "Turn this off for a pure New Year wish, or customize all 3 options Person B can choose from."}
-                    </p>
                   </div>
                   <button
                     type="button"
@@ -1287,10 +1184,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                           ? "প্রিয় গান বা ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)"
                           : "Favorite Song for Recipient (Optional)"}
                       </h2>
-                      <p className="text-xs text-[#70645A] mt-1 leading-relaxed">
+                      <p className="text-xs text-[#70645A] mt-1">
                         {lang === "bn"
-                          ? "তোমার বানানোর সময় কোনো গান বাজবে না — শুধু প্রাপক চিঠির সিল ভাঙলেই এই গানটি শুনবে। সর্বোচ্চ সাইজ ১.৫ MB (MP3 / M4A / WAV, প্রায় ৩০–৯০ সেকেন্ড)।"
-                          : "Music stays silent while you create — only Person B hears this song when they break the wax seal. Max size 1.5 MB (MP3 / M4A / WAV clip, ~30–90 sec)."}
+                          ? "শুধু প্রাপক শুনবে · সর্বোচ্চ ১.৫ MB (MP3/M4A/WAV)"
+                          : "Plays for recipient only · Max 1.5 MB (MP3/M4A/WAV)"}
                       </p>
                     </div>
                   </div>
@@ -1398,7 +1295,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
               <div className="pt-4 border-t border-[#DFD5C3] flex flex-wrap items-center justify-between gap-4">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep(0)}
                   className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px]"
                 >
                   <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
@@ -1435,24 +1332,19 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
             </motion.div>
           )}
 
-          {/* STEP 4: Dual-Link Share Kit + Anonymous Delivery Guide */}
-          {step === 3 && savedResult && (
+          {/* STEP 3: Dual-Link Share Kit */}
+          {step === 2 && savedResult && (
             <motion.div
-              key="c-step-3"
-              initial={{ opacity: 0, y: 14 }}
+              key="c-step-2"
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="text-center max-w-xl mx-auto mb-10">
-                <h1 className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] mb-2">
+              <div className="text-center max-w-xl mx-auto mb-9">
+                <h1 className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A]">
                   {copy.creatorHeading3}
                 </h1>
-                <p className="text-[15px] text-[#564C44]">
-                  {lang === "bn"
-                    ? "একই লিংক দিয়ে এক বা একাধিক জন উত্তর পাঠাতে পারবে। সব উত্তর এনক্রিপ্ট হয়ে শুধু তোমার সিক্রেট ইনবক্সে জমা হবে।"
-                    : "Link 1 can collect one or many private replies (friends, groups, or IG Story). Replies are encrypted so only Link 2 can unlock them."}
-                </p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -1624,28 +1516,11 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     </div>
 
                     {isAnonymous && (
-                      <div className="p-4 bg-[#F6F0E4] border border-[#DFD5C3] text-xs text-[#463F39] leading-relaxed space-y-1.5">
-                        <p className="font-semibold text-[#211D1A]">
-                          {lang === "bn"
-                            ? "নাম গোপন রেখে কীভাবে পাঠাবে?"
-                            : "How to send anonymously:"}
-                        </p>
-                        <p>
-                          {lang === "bn"
-                            ? "১. কোনো বিশ্বস্ত বন্ধুর মাধ্যমে লিংকটি ফরোয়ার্ড করো, যাতে তোমার নাম না যায়।"
-                            : "1. Ask a mutual friend to forward the short link without naming you."}
-                        </p>
-                        <p>
-                          {lang === "bn"
-                            ? "২. আলাদা একটি অ্যাকাউন্ট, SMS বা বেনামী মেসেজ বক্স থেকে লিংকটি পাঠাও।"
-                            : "2. Send it from a secondary account, SMS, or anonymous message box."}
-                        </p>
-                        <p>
-                          {lang === "bn"
-                            ? "৩. স্টোরি টিজার PNG-টি Link Sticker সহ পোস্ট করো — চিঠিটি আগে ফাঁস হবে না।"
-                            : "3. Post the 9:16 Story PNG with a link sticker — your name never appears."}
-                        </p>
-                      </div>
+                      <p className="text-xs text-[#564C44] bg-[#F6F0E4] border border-[#DFD5C3] px-3.5 py-2.5">
+                        {lang === "bn"
+                          ? "নাম গোপন রাখতে বন্ধুর মাধ্যমে, আলাদা আইডি বা স্টোরি লিংকে পাঠাও।"
+                          : "Send via a friend, alternate account, or Story link to stay anonymous."}
+                      </p>
                     )}
                   </div>
 
@@ -1656,13 +1531,13 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                       <div>
                         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#8C3A45]">
                           {lang === "bn"
-                            ? "লিংক ২ · তোমার সিক্রেট ইনবক্স (শুধু নিজের জন্য)"
-                            : "Link 2 · Your Secret Inbox (Keep Private)"}
+                            ? "তোমার গোপন ইনবক্স (কাউকে দিও না)"
+                            : "Private Inbox (Keep Private)"}
                         </p>
-                        <p className="text-xs text-[#564C44] mt-1 leading-relaxed">
+                        <p className="text-xs text-[#564C44] mt-1">
                           {lang === "bn"
-                            ? "এখানে মোট কতবার খোলা হলো এবং সবগুলো এনক্রিপ্টেড উত্তর আলাদা আলাদা দেখা যাবে। এই লিংকটি কাউকে দিও না — এটি এই ডিভাইসের 'আমার চিঠি'-তেও সেভ হয়েছে।"
-                            : "Track total opens and unlock every incoming encrypted reply privately here. Never share this link — it is also saved under My Notes on this device."}
+                            ? "সব উত্তর এখানে দেখা যাবে — 'আমার চিঠি'-তেও সেভ আছে।"
+                            : "Read replies here — also saved under My Notes."}
                         </p>
                       </div>
                     </div>
