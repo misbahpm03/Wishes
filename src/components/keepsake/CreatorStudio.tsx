@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
@@ -137,6 +137,19 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [storySaved, setStorySaved] = useState(false);
 
   const modeCards = MODE_CARDS[mode];
+
+  // Keep unedited choice options and starter template synced even when the top header EN | বাংলা switch is used
+  useEffect(() => {
+    if (!choicesCustomized) {
+      setCustomChoices(buildDefaultChoices(mode, lang));
+    }
+    const otherLang: AppLang = lang === "bn" ? "en" : "bn";
+    const otherTemplates = STARTER_TEMPLATES[mode][otherLang].map((t) => t.text);
+    if (otherTemplates.includes(note)) {
+      const idx = otherTemplates.indexOf(note);
+      setNote(STARTER_TEMPLATES[mode][lang][idx]?.text ?? STARTER_TEMPLATES[mode][lang][0].text);
+    }
+  }, [lang, mode, choicesCustomized]);
 
   const handleModeSelect = (nextMode: NoteMode) => {
     setMode(nextMode);
@@ -293,7 +306,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
       cardCaptions,
       cardBackNotes,
       cardImages,
-      customChoices: ask ? customChoices : [],
+      customChoices: ask && choicesCustomized ? customChoices : [],
       ...(uploadedAudio
         ? {
             hasAudio: true,
@@ -319,6 +332,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
       cardBackNotes,
       cardImages,
       customChoices,
+      choicesCustomized,
       uploadedAudio,
     ],
   );
@@ -346,7 +360,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         cardCaptions,
         cardBackNotes,
         cardImages,
-        customChoices: ask ? customChoices : [],
+        customChoices: ask && choicesCustomized ? customChoices : [],
         audio: uploadedAudio,
       });
       setSavedResult(result);

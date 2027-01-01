@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Check, Copy, Feather, RotateCcw } from "lucide-react";
 import { BrassPaperclip } from "./CraftDetails";
-import { MODE_CHOICES, UI_COPY } from "../../data/content";
+import { UI_COPY } from "../../data/content";
+import { resolveChoiceOptions } from "../../lib/choiceText";
 import {
   formatReadableDate,
   formatReadableTime,
@@ -27,13 +28,15 @@ export const StepSealed: React.FC<StepSealedProps> = ({
 }) => {
   const copy = UI_COPY[lang];
   const [copied, setCopied] = useState(false);
-  const baseChoice =
-    MODE_CHOICES[payload.mode].find((c) => c.id === receipt.dateType) ??
-    MODE_CHOICES[payload.mode][0];
-  const customOverride = payload.customChoices?.find((c) => c.id === baseChoice.id);
+  const resolvedOptions = resolveChoiceOptions(
+    payload.mode,
+    lang,
+    payload.customChoices,
+  );
+  const selectedOption =
+    resolvedOptions.find((c) => c.id === receipt.dateType) ?? resolvedOptions[0];
   const resolvedChoiceTitle =
-    customOverride?.title?.trim() ||
-    (lang === "bn" ? baseChoice.titleBn : baseChoice.titleEn);
+    lang === "bn" ? selectedOption.titleBn : selectedOption.titleEn;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

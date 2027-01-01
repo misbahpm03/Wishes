@@ -25,7 +25,7 @@ import {
   fetchNoteFromCloud,
   fetchNotePhotosFromCloud,
   markNoteOpened,
-  parseAppHash,
+  parseAppRoute,
 } from "./lib/noteStore";
 import type {
   AppLang,
@@ -66,7 +66,7 @@ function AppContent() {
     let cancelled = false;
 
     const syncFromHash = async () => {
-      const route = parseAppHash(window.location.hash);
+      const route = parseAppRoute(window.location.pathname, window.location.hash);
 
       if (route.type === "none") {
         setCloudLoading(false);
@@ -136,9 +136,11 @@ function AppContent() {
 
     void syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
     return () => {
       cancelled = true;
       window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
     };
   }, []);
 
@@ -255,7 +257,7 @@ function AppContent() {
   }, []);
 
   const handleOpenMyNotes = useCallback(() => {
-    window.history.replaceState(null, "", `${window.location.pathname}#my-notes`);
+    window.history.replaceState(null, "", "/#my-notes");
     setView("my-notes");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
@@ -269,7 +271,10 @@ function AppContent() {
   }, []);
 
   const handleOpenNoteById = useCallback((noteId: string) => {
-    window.location.hash = new URL(buildShareUrl(noteId)).hash;
+    const nextUrl = buildShareUrl(noteId);
+    const parsed = new URL(nextUrl);
+    window.history.pushState(null, "", parsed.pathname);
+    window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 

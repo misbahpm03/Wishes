@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { ArrowLeft, Send, Loader2 } from "lucide-react";
 import { BrassPaperclip } from "./CraftDetails";
-import { MODE_CHOICES, UI_COPY } from "../../data/content";
+import { UI_COPY } from "../../data/content";
+import { resolveChoiceOptions } from "../../lib/choiceText";
 import { submitNoteReply } from "../../lib/noteStore";
 import { cn } from "../../lib/utils";
 import type {
@@ -33,18 +34,11 @@ export const StepReply: React.FC<StepReplyProps> = ({
   onSubmitted,
 }) => {
   const copy = UI_COPY[lang];
-  const baseChoices = MODE_CHOICES[payload.mode];
-  const choices = baseChoices.map((base) => {
-    const override = payload.customChoices?.find((c) => c.id === base.id);
-    if (!override) return base;
-    return {
-      ...base,
-      titleEn: override.title || base.titleEn,
-      titleBn: override.title || base.titleBn,
-      tabEn: override.tabLabel || override.title || base.tabEn,
-      tabBn: override.tabLabel || override.title || base.tabBn,
-    };
-  });
+  const choices = resolveChoiceOptions(
+    payload.mode,
+    lang,
+    payload.customChoices,
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {

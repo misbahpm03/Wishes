@@ -42,6 +42,7 @@ const audioCache = new Map<string, string>();
 
 const ID_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
+const PRETTY_RANDOM_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
 export function generateCapabilityId(length = 24): string {
   const bytes = new Uint8Array(length);
@@ -51,6 +52,35 @@ export function generateCapabilityId(length = 24): string {
     out += ID_ALPHABET[bytes[i] % ID_ALPHABET.length];
   }
   return out;
+}
+
+function generateLowerCode(length = 12): string {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += PRETTY_RANDOM_ALPHABET[bytes[i] % PRETTY_RANDOM_ALPHABET.length];
+  }
+  return out;
+}
+
+export function slugifyRecipientName(name: string): string {
+  const ascii = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 18)
+    .replace(/-+$/g, "");
+  return ascii || "note";
+}
+
+export function generatePrettyNoteId(recipientName: string): string {
+  const slug = slugifyRecipientName(recipientName);
+  // Keep random entropy strong (>= 10 lowercase base32 chars) AND total length >= 16 for Firestore rules
+  const codeLen = Math.max(10, 17 - slug.length);
+  return `${slug}-${generateLowerCode(codeLen)}`;
 }
 
 export function isValidCapabilityId(id: string): boolean {
@@ -70,16 +100,12 @@ function safeDecodeURIComponent(value: string): string | null {
   }
 }
 
-function baseAppUrl(): string {
-  return `${window.location.origin}${window.location.pathname}`;
-}
-
 export function buildShareUrl(noteId: string): string {
-  return `${baseAppUrl()}#open/${encodeURIComponent(noteId)}`;
+  return `${window.location.origin}/foryou/${encodeURIComponent(noteId)}`;
 }
 
 export function buildInboxUrl(inboxKey: string, privateKey?: string): string {
-  const base = `${baseAppUrl()}#inbox/${encodeURIComponent(inboxKey)}`;
+  const base = `${window.location.origin}/#inbox/${encodeURIComponent(inboxKey)}`;
   if (privateKey && isValidBase64UrlKey(privateKey)) {
     return `${base}.${privateKey}`;
   }
@@ -93,6 +119,24 @@ export type ParsedHashRoute =
   | { type: "inbox"; inboxKey: string; privateKey?: string }
   | { type: "my-notes" }
   | { type: "invalid" };
+
+export function parseAppRoute(
+  pathname: string = window.location.pathname,
+  hash: string = window.location.hash,
+): ParsedHashRoute {
+  // Prefer clean path route /foryou/<noteId> (or /for/<noteId>)
+  const cleanPath = pathname.replace(/\/+$/, "");
+  const pathMatch = cleanPath.match(/^\/(?:foryou|for)\/([^/]+)$/);
+  if (pathMatch) {
+    const rawId = safeDecodeURIComponent(pathMatch[1].trim());
+    if (!rawId) return { type: "invalid" };
+    return isValidCapabilityId(rawId)
+      ? { type: "open-cloud", noteId: rawId }
+      : { type: "invalid" };
+  }
+
+  return parseAppHash(hash);
+}
 
 export function parseAppHash(hash: string = window.location.hash): ParsedHashRoute {
   if (!hash || hash === "#") return { type: "none" };
@@ -166,7 +210,7 @@ export interface SaveNoteResult {
 }
 
 export async function saveNoteToCloud(draft: CloudNoteDraft): Promise<SaveNoteResult> {
-  const noteId = generateCapabilityId(24);
+  const noteId = generatePrettyNoteId(draft.to);
   let inboxKey = generateCapabilityId(26);
   if (inboxKey === noteId) {
     inboxKey = generateCapabilityId(28);

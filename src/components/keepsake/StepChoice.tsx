@@ -1,7 +1,8 @@
 import React from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { MODE_CHOICES, UI_COPY } from "../../data/content";
+import { UI_COPY } from "../../data/content";
+import { resolveChoiceOptions } from "../../lib/choiceText";
 import { cn } from "../../lib/utils";
 import type { AppLang, CustomChoiceDef, DateChoice, NoteMode } from "../../types";
 
@@ -25,20 +26,7 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
   onNext,
 }) => {
   const copy = UI_COPY[lang];
-  const baseOptions = MODE_CHOICES[mode];
-  const options = baseOptions.map((base) => {
-    const override = customChoices?.find((c) => c.id === base.id);
-    if (!override) return base;
-    return {
-      ...base,
-      titleEn: override.title || base.titleEn,
-      titleBn: override.title || base.titleBn,
-      subtitleEn: override.subtitle || base.subtitleEn,
-      subtitleBn: override.subtitle || base.subtitleBn,
-      descriptionEn: override.description || base.descriptionEn,
-      descriptionBn: override.description || base.descriptionBn,
-    };
-  });
+  const options = resolveChoiceOptions(mode, lang, customChoices);
 
   const heading =
     mode === "friends"
