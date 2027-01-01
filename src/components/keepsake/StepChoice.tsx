@@ -117,8 +117,10 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
                   <img
                     src={option.image}
                     alt={option.alt}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                   />
                 </div>
 

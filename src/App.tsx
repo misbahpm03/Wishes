@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
 import { Loader2 } from "lucide-react";
-import { AudioProvider } from "./context/AudioContext";
+import { AudioProvider, useAudio } from "./context/AudioContext";
 import { ErrorBoundary } from "./components/keepsake/ErrorBoundary";
 import { PaperBackdrop } from "./components/keepsake/PaperBackdrop";
 import { StepHeader } from "./components/keepsake/StepHeader";
@@ -21,6 +21,7 @@ import { clearNoteHash } from "./lib/noteCodec";
 import {
   buildInboxUrl,
   buildShareUrl,
+  fetchNoteAudioFromCloud,
   fetchNoteFromCloud,
   fetchNotePhotosFromCloud,
   markNoteOpened,
@@ -35,7 +36,8 @@ import type {
   StepId,
 } from "./types";
 
-export default function App() {
+function AppContent() {
+  const { setCustomAudioSrc, playAudio, pauseAudio } = useAudio();
   const [view, setView] = useState<AppView>("landing");
   const [lang, setLang] = useState<AppLang>("en");
   const [activeNote, setActiveNote] = useState<NotePayload>(DEMO_NOTE);
@@ -47,6 +49,7 @@ export default function App() {
     string | undefined
   >(undefined);
   const fetchedPhotosNoteIdRef = useRef<string | null>(null);
+  const fetchedAudioNoteIdRef = useRef<string | null>(null);
 
   const [currentStep, setCurrentStep] = useState<StepId>(0);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState<StepId>(0);
@@ -172,6 +175,65 @@ export default function App() {
     };
   }, [view, isLiveCloudNote, activeNote.noteId, activeNote.photoSlots, activeNote.cardImages]);
 
+  // Load sender's custom uploaded song for recipient only, and silence audio outside open view
+  useEffect(() => {
+    if (view !== "open") {
+      pauseAudio();
+      setCustomAudioSrc(null);
+      return;
+    }
+
+    if (activeNote.audioDataUrl) {
+      setCustomAudioSrc(activeNote.audioDataUrl);
+      return;
+    }
+
+    if (
+      !isLiveCloudNote ||
+      !activeNote.hasAudio ||
+      !activeNote.noteId ||
+      !activeNote.audioMime ||
+      !activeNote.audioChunks
+    ) {
+      setCustomAudioSrc(null);
+      return;
+    }
+
+    if (fetchedAudioNoteIdRef.current === activeNote.noteId) {
+      return;
+    }
+
+    fetchedAudioNoteIdRef.current = activeNote.noteId;
+    const targetNoteId = activeNote.noteId;
+    let cancelled = false;
+
+    void fetchNoteAudioFromCloud(
+      targetNoteId,
+      activeNote.audioMime,
+      activeNote.audioChunks,
+    ).then((dataUrl) => {
+      if (cancelled || !dataUrl) return;
+      setActiveNote((prev) =>
+        prev.noteId === targetNoteId ? { ...prev, audioDataUrl: dataUrl } : prev,
+      );
+      setCustomAudioSrc(dataUrl);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    view,
+    isLiveCloudNote,
+    activeNote.noteId,
+    activeNote.hasAudio,
+    activeNote.audioMime,
+    activeNote.audioChunks,
+    activeNote.audioDataUrl,
+    pauseAudio,
+    setCustomAudioSrc,
+  ]);
+
   const goToStep = useCallback((step: StepId) => {
     setCurrentStep(step);
     setMaxUnlockedStep((prev) => (step > prev ? step : prev));
@@ -225,11 +287,12 @@ export default function App() {
   }, []);
 
   const handleEnvelopeOpened = useCallback(() => {
+    playAudio();
     if (isLiveCloudNote && activeNote.replyBoxId) {
       void markNoteOpened(activeNote.replyBoxId);
     }
     goToStep(1);
-  }, [isLiveCloudNote, activeNote.replyBoxId, goToStep]);
+  }, [playAudio, isLiveCloudNote, activeNote.replyBoxId, goToStep]);
 
   const handleSubmitted = useCallback(
     (record: ReceiptRecord) => {
@@ -251,11 +314,8 @@ export default function App() {
   const copy = UI_COPY[lang];
 
   return (
-    <ErrorBoundary>
-      <MotionConfig reducedMotion="user">
-        <AudioProvider>
-          <div className="relative min-h-screen flex flex-col bg-[#ECE4D6] text-[#211D1A] overflow-x-hidden">
-            <PaperBackdrop />
+    <div className="relative min-h-screen flex flex-col bg-[#ECE4D6] text-[#211D1A] overflow-x-hidden">
+      <PaperBackdrop />
 
             <StepHeader
               view={view}
@@ -391,10 +451,10 @@ export default function App() {
                 {view === "open" && !cloudLoading && (
                   <motion.div
                     key={`view-open-${currentStep}`}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                     className="flex-1 flex flex-col"
                   >
                     {currentStep === 0 && (
@@ -488,8 +548,17 @@ export default function App() {
                   </button>
                 )}
               </div>
-            </footer>
-          </div>
+      </footer>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <AudioProvider>
+          <AppContent />
         </AudioProvider>
       </MotionConfig>
     </ErrorBoundary>

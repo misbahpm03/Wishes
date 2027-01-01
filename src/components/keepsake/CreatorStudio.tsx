@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   MessageCircle,
+  Music,
   Plus,
   Share2,
   X,
@@ -25,6 +26,12 @@ import {
   STARTER_TEMPLATES,
   UI_COPY,
 } from "../../data/content";
+import {
+  AudioUploadError,
+  formatAudioSize,
+  MAX_AUDIO_FILE_BYTES,
+  prepareUploadedAudio,
+} from "../../lib/audioUpload";
 import { compressUploadedImage } from "../../lib/imageUpload";
 import { saveNoteToCloud, type SaveNoteResult } from "../../lib/noteStore";
 import { generateStoryCardDataUrl, triggerImageDownload } from "../../lib/storyCard";
@@ -35,6 +42,7 @@ import type {
   CustomChoiceDef,
   NoteMode,
   NotePayload,
+  UploadedAudioDraft,
 } from "../../types";
 
 interface CreatorStudioProps {
@@ -48,6 +56,25 @@ interface CreatorStudioProps {
 type CreatorStep = 0 | 1 | 2 | 3;
 
 const MODES: NoteMode[] = ["newyear", "friends", "crush"];
+
+const MEMORY_PRESETS: Record<AppLang, string[]> = {
+  bn: [
+    "প্রথম দেখা",
+    "সেরা স্মৃতি",
+    "প্রিয় আড্ডা",
+    "বিশেষ দিন",
+    "একসাথে হাসি",
+    "২০২৭-এর স্বপ্ন",
+  ],
+  en: [
+    "First Meeting",
+    "Best Memory",
+    "Favorite Day",
+    "Special Moment",
+    "Our Laughs",
+    "2027 Wish",
+  ],
+};
 
 function buildDefaultChoices(mode: NoteMode, lang: AppLang): CustomChoiceDef[] {
   return MODE_CHOICES[mode].map((c) => ({
@@ -85,6 +112,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  // Optional custom song upload (recipient hears it on open)
+  const [uploadedAudio, setUploadedAudio] = useState<UploadedAudioDraft | null>(null);
+  const [audioProcessing, setAudioProcessing] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const audioInputRef = useRef<HTMLInputElement | null>(null);
 
   // Full Chapter 04 Choice Options customization
   const [customChoices, setCustomChoices] = useState<CustomChoiceDef[]>(() =>
@@ -159,6 +192,57 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     setUploadError(null);
   };
 
+  const handleAudioPick = async (file: File | undefined) => {
+    if (!file) return;
+    setAudioError(null);
+    setAudioProcessing(true);
+    try {
+      const prepared = await prepareUploadedAudio(file);
+      setUploadedAudio(prepared);
+    } catch (err) {
+      if (err instanceof AudioUploadError) {
+        if (err.code === "TOO_LARGE") {
+          setAudioError(
+            lang === "bn"
+              ? `গানটির সাইজ বেশি বড়। সর্বোচ্চ ${formatAudioSize(MAX_AUDIO_FILE_BYTES)} (প্রায় ৩০–৯০ সেকেন্ডের ক্লিপ) আপলোড করো।`
+              : `This file is too large. Please upload a short clip up to ${formatAudioSize(MAX_AUDIO_FILE_BYTES)} (around 30–90 seconds).`,
+          );
+        } else if (err.code === "INVALID_TYPE") {
+          setAudioError(
+            lang === "bn"
+              ? "শুধু MP3, M4A, WAV, OGG বা WebM অডিও ফাইল আপলোড করো।"
+              : "Please choose an MP3, M4A, WAV, OGG, or WebM audio file.",
+          );
+        } else {
+          setAudioError(
+            lang === "bn"
+              ? "অডিও ফাইলটি পড়া যায়নি। অন্য একটি MP3 ফাইল চেষ্টা করো।"
+              : "Could not read that audio file. Please try another MP3 clip.",
+          );
+        }
+      } else {
+        setAudioError(
+          lang === "bn"
+            ? "অডিও ফাইলটি আপলোড করা যায়নি।"
+            : "Could not load that audio file.",
+        );
+      }
+    } finally {
+      setAudioProcessing(false);
+      if (audioInputRef.current) {
+        audioInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleRemoveAudio = () => {
+    setUploadedAudio(null);
+    setAudioError(null);
+    if (audioInputRef.current) {
+      audioInputRef.current.value = "";
+    }
+  };
+
   const updateChoiceField = (
     idx: number,
     field: keyof Omit<CustomChoiceDef, "id">,
@@ -210,6 +294,15 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
       cardBackNotes,
       cardImages,
       customChoices: ask ? customChoices : [],
+      ...(uploadedAudio
+        ? {
+            hasAudio: true,
+            audioName: uploadedAudio.name,
+            audioMime: uploadedAudio.mimeType,
+            audioChunks: uploadedAudio.chunks.length,
+            audioDataUrl: uploadedAudio.previewDataUrl,
+          }
+        : {}),
     }),
     [
       mode,
@@ -226,6 +319,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
       cardBackNotes,
       cardImages,
       customChoices,
+      uploadedAudio,
     ],
   );
 
@@ -253,6 +347,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         cardBackNotes,
         cardImages,
         customChoices: ask ? customChoices : [],
+        audio: uploadedAudio,
       });
       setSavedResult(result);
       setStep(3);
@@ -330,6 +425,8 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     setCopiedShare(false);
     setCopiedInbox(false);
     setStorySaved(false);
+    setUploadedAudio(null);
+    setAudioError(null);
     setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -819,11 +916,18 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
               {/* 4 Keepsake Prints Editor */}
               <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#E5DEC9]">
-                  <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
-                    {lang === "bn"
-                      ? "৪টি স্মৃতির ছবি কার্ড"
-                      : "Four Keepsake Photo Prints"}
-                  </h2>
+                  <div>
+                    <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
+                      {lang === "bn"
+                        ? "৪টি স্মৃতির ছবি কার্ড"
+                        : "Four Keepsake Photo Prints"}
+                    </h2>
+                    <p className="text-xs text-[#70645A] mt-1">
+                      {lang === "bn"
+                        ? "প্রতিটি কার্ডে নিজের ছবি দাও আর চাইলে উপরের নাম (যেমন: প্রথম দেখা, সেরা স্মৃতি) নির্বাচন করো।"
+                        : "Swap any photo and pick a quick preset title (or write your own). Blank fields use the defaults."}
+                    </p>
+                  </div>
                   <span className="text-xs text-[#70645A] tabular-nums">
                     {uploadedCount} / 4{" "}
                     {lang === "bn" ? "টি ছবি আপলোড হয়েছে" : "custom photos added"}
@@ -901,50 +1005,122 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                           </button>
                         </div>
 
-                        <div className="flex-1 min-w-0 space-y-2.5">
-                          <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#70645A] tabular-nums">
-                            {lang === "bn" ? "কার্ড" : "Print"} {c.number}
-                          </p>
-                          <input
-                            type="text"
-                            maxLength={60}
-                            value={cardTitles[idx]}
-                            onChange={(e) => {
-                              const next = [...cardTitles];
-                              next[idx] = e.target.value;
-                              setCardTitles(next);
-                            }}
-                            placeholder={lang === "bn" ? c.titleBn : c.titleEn}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
-                          />
-                          <input
-                            type="text"
-                            maxLength={140}
-                            value={cardCaptions[idx]}
-                            onChange={(e) => {
-                              const next = [...cardCaptions];
-                              next[idx] = e.target.value;
-                              setCardCaptions(next);
-                            }}
-                            placeholder={lang === "bn" ? c.captionBn : c.captionEn}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
-                          />
-                          <textarea
-                            rows={2}
-                            maxLength={220}
-                            value={cardBackNotes[idx]}
-                            onChange={(e) => {
-                              const next = [...cardBackNotes];
-                              next[idx] = e.target.value;
-                              setCardBackNotes(next);
-                            }}
-                            placeholder={
-                              lang === "bn"
-                                ? `কার্ডের পেছনের নোট (${c.backNoteBn.slice(0, 40)}...)`
-                                : `Back-of-card note (${c.backNoteEn.slice(0, 40)}...)`
-                            }
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none resize-none"
-                          />
+                        <div className="flex-1 min-w-0 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#70645A] tabular-nums">
+                              {lang === "bn" ? "স্মৃতি কার্ড" : "Memory Print"} {c.number}
+                            </p>
+                            <span className="text-[11px] text-[#8C7F73]">
+                              {lang === "bn" ? "ঐচ্ছিক — ফাঁকা রাখলে ডিফল্ট দেখাবে" : "Optional — blanks use default"}
+                            </span>
+                          </div>
+
+                          {/* 1-tap Memory Title Presets */}
+                          <div className="space-y-1.5">
+                            <span className="block text-[11px] font-medium text-[#564C44]">
+                              {lang === "bn" ? "দ্রুত শিরোনাম বেছে নাও:" : "Quick memory labels:"}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {MEMORY_PRESETS[lang].map((preset) => {
+                                const isPicked = cardTitles[idx].trim() === preset;
+                                return (
+                                  <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() => {
+                                      const next = [...cardTitles];
+                                      next[idx] = preset;
+                                      setCardTitles(next);
+                                    }}
+                                    className={cn(
+                                      "px-2.5 py-1 text-[11px] font-medium border transition-colors cursor-pointer",
+                                      isPicked
+                                        ? "bg-[#8C3A45] text-[#FCF9F2] border-[#8C3A45]"
+                                        : "bg-[#FCF9F2] text-[#564C44] border-[#D4C9B6] hover:border-[#8C3A45]/60 hover:text-[#211D1A]",
+                                    )}
+                                  >
+                                    {preset}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`c-card-title-${idx}`}
+                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
+                            >
+                              {lang === "bn"
+                                ? "ছবির শিরোনাম (যেমন: প্রথম দেখা)"
+                                : "Memory Title (e.g. First Meeting)"}
+                            </label>
+                            <input
+                              id={`c-card-title-${idx}`}
+                              type="text"
+                              maxLength={60}
+                              value={cardTitles[idx]}
+                              onChange={(e) => {
+                                const next = [...cardTitles];
+                                next[idx] = e.target.value;
+                                setCardTitles(next);
+                              }}
+                              placeholder={lang === "bn" ? c.titleBn : c.titleEn}
+                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`c-card-caption-${idx}`}
+                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
+                            >
+                              {lang === "bn"
+                                ? "ছবির নিচের ছোট ক্যাপশন"
+                                : "Short Front Caption"}
+                            </label>
+                            <input
+                              id={`c-card-caption-${idx}`}
+                              type="text"
+                              maxLength={140}
+                              value={cardCaptions[idx]}
+                              onChange={(e) => {
+                                const next = [...cardCaptions];
+                                next[idx] = e.target.value;
+                                setCardCaptions(next);
+                              }}
+                              placeholder={lang === "bn" ? c.captionBn : c.captionEn}
+                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor={`c-card-back-${idx}`}
+                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
+                            >
+                              {lang === "bn"
+                                ? "কার্ড উল্টালে যে গোপন নোট দেখাবে"
+                                : "Back-of-Card Secret Note"}
+                            </label>
+                            <textarea
+                              id={`c-card-back-${idx}`}
+                              rows={2}
+                              maxLength={220}
+                              value={cardBackNotes[idx]}
+                              onChange={(e) => {
+                                const next = [...cardBackNotes];
+                                next[idx] = e.target.value;
+                                setCardBackNotes(next);
+                              }}
+                              placeholder={
+                                lang === "bn"
+                                  ? c.backNoteBn
+                                  : c.backNoteEn
+                              }
+                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none resize-none"
+                            />
+                          </div>
                         </div>
                       </div>
                     );
@@ -993,54 +1169,206 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     {customChoices.map((choice, idx) => (
                       <div
                         key={choice.id}
-                        className="p-4 bg-[#FBF9F4] border border-[#DFD5C3] space-y-2.5"
+                        className="p-4 bg-[#FBF9F4] border border-[#DFD5C3] space-y-3"
                       >
                         <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#70645A] tabular-nums">
                           {lang === "bn" ? `অপশন ০${idx + 1}` : `Option 0${idx + 1}`}
                         </p>
-                        <input
-                          type="text"
-                          maxLength={60}
-                          value={choice.title}
-                          onChange={(e) =>
-                            updateChoiceField(idx, "title", e.target.value)
-                          }
-                          placeholder={lang === "bn" ? "শিরোনাম" : "Title"}
-                          className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={choice.subtitle}
-                          onChange={(e) =>
-                            updateChoiceField(idx, "subtitle", e.target.value)
-                          }
-                          placeholder={lang === "bn" ? "ছোট সাবটাইটেল" : "Subtitle"}
-                          className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                        />
-                        <input
-                          type="text"
-                          maxLength={30}
-                          value={choice.tabLabel}
-                          onChange={(e) =>
-                            updateChoiceField(idx, "tabLabel", e.target.value)
-                          }
-                          placeholder={lang === "bn" ? "সংক্ষিপ্ত ট্যাব" : "Short tab"}
-                          className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                        />
-                        <textarea
-                          rows={2}
-                          maxLength={220}
-                          value={choice.description}
-                          onChange={(e) =>
-                            updateChoiceField(idx, "description", e.target.value)
-                          }
-                          placeholder={lang === "bn" ? "বিস্তারিত বর্ণনা" : "Description"}
-                          className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none resize-none"
-                        />
+
+                        <div>
+                          <label
+                            htmlFor={`c-choice-title-${idx}`}
+                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                          >
+                            {lang === "bn" ? "অপশনের নাম" : "Option Title"}
+                          </label>
+                          <input
+                            id={`c-choice-title-${idx}`}
+                            type="text"
+                            maxLength={60}
+                            value={choice.title}
+                            onChange={(e) =>
+                              updateChoiceField(idx, "title", e.target.value)
+                            }
+                            placeholder={lang === "bn" ? "শিরোনাম" : "Title"}
+                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`c-choice-subtitle-${idx}`}
+                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                          >
+                            {lang === "bn" ? "ছোট সাবটাইটেল" : "Short Subtitle"}
+                          </label>
+                          <input
+                            id={`c-choice-subtitle-${idx}`}
+                            type="text"
+                            maxLength={80}
+                            value={choice.subtitle}
+                            onChange={(e) =>
+                              updateChoiceField(idx, "subtitle", e.target.value)
+                            }
+                            placeholder={lang === "bn" ? "ছোট সাবটাইটেল" : "Subtitle"}
+                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`c-choice-tab-${idx}`}
+                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                          >
+                            {lang === "bn"
+                              ? "সংক্ষিপ্ত ট্যাব নাম (রিপ্লাই পেজে)"
+                              : "Short Tab Label (Reply Page)"}
+                          </label>
+                          <input
+                            id={`c-choice-tab-${idx}`}
+                            type="text"
+                            maxLength={30}
+                            value={choice.tabLabel}
+                            onChange={(e) =>
+                              updateChoiceField(idx, "tabLabel", e.target.value)
+                            }
+                            placeholder={lang === "bn" ? "সংক্ষিপ্ত ট্যাব" : "Short tab"}
+                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor={`c-choice-desc-${idx}`}
+                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                          >
+                            {lang === "bn" ? "বিস্তারিত বর্ণনা" : "Option Description"}
+                          </label>
+                          <textarea
+                            id={`c-choice-desc-${idx}`}
+                            rows={2}
+                            maxLength={220}
+                            value={choice.description}
+                            onChange={(e) =>
+                              updateChoiceField(idx, "description", e.target.value)
+                            }
+                            placeholder={lang === "bn" ? "বিস্তারিত বর্ণনা" : "Description"}
+                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none resize-none"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+
+              {/* Favorite Song Upload (Recipient Only) */}
+              <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-4">
+                <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#E5DEC9]">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <Music className="w-5 h-5 text-[#8C3A45] shrink-0 mt-0.5" strokeWidth={1.6} />
+                    <div className="min-w-0">
+                      <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
+                        {lang === "bn"
+                          ? "প্রিয় গান বা ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)"
+                          : "Favorite Song for Recipient (Optional)"}
+                      </h2>
+                      <p className="text-xs text-[#70645A] mt-1 leading-relaxed">
+                        {lang === "bn"
+                          ? "তোমার বানানোর সময় কোনো গান বাজবে না — শুধু প্রাপক চিঠির সিল ভাঙলেই এই গানটি শুনবে। সর্বোচ্চ সাইজ ১.৫ MB (MP3 / M4A / WAV, প্রায় ৩০–৯০ সেকেন্ড)।"
+                          : "Music stays silent while you create — only Person B hears this song when they break the wax seal. Max size 1.5 MB (MP3 / M4A / WAV clip, ~30–90 sec)."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm,.mp3,.m4a,.wav,.ogg,.webm"
+                  className="hidden"
+                  onChange={(e) => void handleAudioPick(e.target.files?.[0])}
+                />
+
+                {!uploadedAudio ? (
+                  <button
+                    type="button"
+                    disabled={audioProcessing}
+                    onClick={() => audioInputRef.current?.click()}
+                    className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 px-5 py-6 border border-dashed border-[#C7B8A0] bg-[#FBF9F4] text-[#564C44] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {audioProcessing ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-[#8C3A45]" />
+                    ) : (
+                      <Music className="w-5 h-5" strokeWidth={1.6} />
+                    )}
+                    <div className="text-center sm:text-left">
+                      <span className="block text-sm font-medium text-[#211D1A]">
+                        {audioProcessing
+                          ? lang === "bn"
+                            ? "গানটি প্রস্তুত হচ্ছে..."
+                            : "Preparing song clip..."
+                          : lang === "bn"
+                            ? "প্রিয় গান (MP3) আপলোড করো"
+                            : "Upload a short MP3 clip"}
+                      </span>
+                      <span className="block text-[11px] text-[#70645A] mt-0.5">
+                        {lang === "bn"
+                          ? "ফাঁকা রাখলে প্রাপকের জন্য শান্ত পিয়ানো মিউজিক বাজবে"
+                          : "Leave empty to use the default gentle piano track"}
+                      </span>
+                    </div>
+                  </button>
+                ) : (
+                  <div className="p-4 bg-[#FBF9F4] border border-[#DFD5C3] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[#211D1A] truncate">
+                          {uploadedAudio.name}
+                        </p>
+                        <p className="text-[11px] text-[#70645A] tabular-nums">
+                          {formatAudioSize(uploadedAudio.sizeBytes)} ·{" "}
+                          {lang === "bn"
+                            ? "প্রাপকের চিঠির সাথে সংযুক্ত হয়েছে"
+                            : "Attached for recipient"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => audioInputRef.current?.click()}
+                          className="px-3 py-1.5 text-xs font-medium border border-[#CFC2AC] bg-[#FCF9F2] text-[#211D1A] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer"
+                        >
+                          {lang === "bn" ? "বদলাও" : "Change"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleRemoveAudio}
+                          aria-label={lang === "bn" ? "গান সরিয়ে ফেলো" : "Remove song"}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#8C3A45]/40 text-[#8C3A45] bg-[#FCF9F2] hover:bg-[#8C3A45]/8 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>{lang === "bn" ? "সরাও" : "Remove"}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <audio
+                      controls
+                      preload="metadata"
+                      src={uploadedAudio.previewDataUrl}
+                      className="w-full h-9"
+                    />
+                  </div>
+                )}
+
+                {audioError && (
+                  <p
+                    role="alert"
+                    className="text-xs text-[#732D37] bg-[#8C3A45]/8 border border-[#8C3A45]/30 px-3.5 py-2.5"
+                  >
+                    {audioError}
+                  </p>
                 )}
               </div>
 

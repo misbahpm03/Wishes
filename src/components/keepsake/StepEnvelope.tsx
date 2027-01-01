@@ -80,8 +80,11 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
         >
           <div
             aria-hidden="true"
-            className="absolute -bottom-5 left-1/2 -translate-x-1/2 w-[90%] h-10 rounded-full blur-xl opacity-50"
-            style={{ background: "rgba(74, 56, 38, 0.42)" }}
+            className="absolute -bottom-5 left-1/2 -translate-x-1/2 w-[92%] h-10 rounded-full opacity-55"
+            style={{
+              background:
+                "radial-gradient(ellipse at center, rgba(74, 56, 38, 0.36) 0%, rgba(74, 56, 38, 0) 72%)",
+            }}
           />
           <div
             aria-hidden="true"

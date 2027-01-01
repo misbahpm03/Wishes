@@ -82,25 +82,16 @@
   }
 }
 
-/* Tactile cotton paper fiber grain overlay (inline SVG turbulence texture) */
-.paper-grain {
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.095'/%3E%3C/svg%3E"),
-    radial-gradient(rgba(122, 97, 68, 0.08) 1px, transparent 0);
-  background-size: 220px 220px, 34px 34px;
-}
-
-/* Authentic handmade cotton-rag sheet surface */
+/* Lightweight handmade cotton-rag sheet surface (pure CSS gradients, no feTurbulence CPU hit) */
 .cotton-sheet {
   background-color: #fcf9f2;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.055'/%3E%3C/svg%3E"),
-    linear-gradient(145deg, rgba(255, 253, 248, 0.92) 0%, rgba(244, 236, 222, 0.6) 100%);
-  background-size: 180px 180px, 100% 100%;
+    radial-gradient(rgba(122, 97, 68, 0.045) 1px, transparent 0),
+    linear-gradient(145deg, rgba(255, 253, 248, 0.96) 0%, rgba(244, 236, 222, 0.58) 100%);
+  background-size: 28px 28px, 100% 100%;
   box-shadow:
-    0 1px 1px rgba(45, 34, 22, 0.08),
-    0 12px 26px -14px rgba(45, 34, 22, 0.24),
-    0 28px 60px -28px rgba(45, 34, 22, 0.28);
+    0 1px 2px rgba(45, 34, 22, 0.08),
+    0 10px 24px -14px rgba(45, 34, 22, 0.22);
 }
 
 /* Subtle horizontal letter writing rules */
@@ -115,32 +106,29 @@
   background-position: 0 12px;
 }
 
-/* Linen envelope subtle crosshatch */
+/* Linen envelope subtle crosshatch (pure CSS, hardware accelerated) */
 .envelope-linen {
   background-color: #eee5d4;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='e'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23e)' opacity='0.07'/%3E%3C/svg%3E"),
     linear-gradient(45deg, rgba(158, 125, 75, 0.045) 25%, transparent 25%),
     linear-gradient(-45deg, rgba(158, 125, 75, 0.045) 25%, transparent 25%);
-  background-size: 140px 140px, 9px 9px, 9px 9px;
+  background-size: 10px 10px, 10px 10px;
 }
 
-/* Semi-translucent hand-torn washi tape strips */
+/* Semi-translucent hand-torn washi tape strips (no live backdrop blur for silky mobile FPS) */
 .washi-tape {
   background-image:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.2) 0px,
-      rgba(255, 255, 255, 0.2) 2px,
+      rgba(255, 255, 255, 0.18) 0px,
+      rgba(255, 255, 255, 0.18) 2px,
       transparent 2px,
       transparent 6px
     ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.08));
   box-shadow:
-    0 2px 5px rgba(45, 34, 22, 0.14),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(1.5px);
-  -webkit-backdrop-filter: blur(1.5px);
+    0 2px 4px rgba(45, 34, 22, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
   clip-path: polygon(
     0% 10%,
     3% 0%,
@@ -156,15 +144,15 @@
 }
 
 .washi-sage {
-  background-color: rgba(182, 189, 166, 0.56);
+  background-color: rgba(182, 189, 166, 0.72);
 }
 
 .washi-cream {
-  background-color: rgba(235, 224, 200, 0.68);
+  background-color: rgba(235, 224, 200, 0.82);
 }
 
 .washi-rose {
-  background-color: rgba(188, 134, 136, 0.44);
+  background-color: rgba(188, 134, 136, 0.62);
 }
 
 /* Organic hand-torn backing sheet silhouette */
@@ -181,23 +169,22 @@
 .wax-seal {
   background: radial-gradient(circle at 32% 28%, #b65562 0%, #8c3a45 48%, #581e27 100%);
   box-shadow:
-    inset 0 2px 5px rgba(255, 224, 228, 0.32),
-    inset 0 -4px 9px rgba(45, 13, 18, 0.5),
-    0 12px 26px -6px rgba(68, 22, 29, 0.52),
-    0 2px 6px rgba(68, 22, 29, 0.28);
+    inset 0 2px 4px rgba(255, 224, 228, 0.3),
+    inset 0 -3px 7px rgba(45, 13, 18, 0.48),
+    0 8px 18px -5px rgba(68, 22, 29, 0.46);
 }
 
 .wax-seal-ring {
   box-shadow:
-    inset 0 1px 3px rgba(45, 13, 18, 0.48),
-    0 1px 1px rgba(255, 224, 228, 0.3);
+    inset 0 1px 2px rgba(45, 13, 18, 0.42),
+    0 1px 1px rgba(255, 224, 228, 0.28);
 }
 
 /* Vintage postage stamp serrated look */
 .postage-frame {
   padding: 5px;
   background: #fcf9f2;
-  box-shadow: 0 3px 8px rgba(35, 31, 29, 0.16);
+  box-shadow: 0 2px 6px rgba(35, 31, 29, 0.14);
   border: 1px dashed rgba(112, 100, 90, 0.52);
 }
 

@@ -124,7 +124,7 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                   <motion.div
                     initial={false}
                     animate={{ rotateY: isFlipped ? 180 : 0 }}
-                    transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                     className="relative w-full preserve-3d"
                   >
                     <div className="backface-hidden cotton-sheet border border-[#D5C9B6] p-4 sm:p-5 pb-6">
@@ -137,6 +137,7 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                           <img
                             src={payload.cardImages?.[activeIndex] || card.image}
                             alt={displayTitle}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
@@ -268,6 +269,8 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                       <img
                         src={payload.cardImages?.[idx] || item.image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className={cn(
                           "w-full h-full object-cover transition-opacity duration-200",

@@ -76,6 +76,22 @@ service cloud.firestore {
         value.matches('^[A-Za-z0-9+/=]+$');
     }
 
+    function isValidOptionalAudioMeta(data) {
+      let hasAny = ('hasAudio' in data) || ('audioName' in data) || ('audioMime' in data) || ('audioChunks' in data);
+      return !hasAny || (
+        data.hasAudio is bool &&
+        (
+          (!data.hasAudio && !('audioName' in data) && !('audioMime' in data) && !('audioChunks' in data)) ||
+          (
+            data.hasAudio == true &&
+            data.audioName is string && data.audioName.size() >= 1 && data.audioName.size() <= 80 &&
+            data.audioMime in ['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/webm'] &&
+            data.audioChunks is int && data.audioChunks >= 1 && data.audioChunks <= 4
+          )
+        )
+      );
+    }
+
     function isValidNote(data, noteId) {
       return data.keys().hasAll([
           'v', 'mode', 'lang', 'to', 'isAnonymous', 'from',
@@ -89,7 +105,8 @@ service cloud.firestore {
           'anonymousHint', 'envelopeHeading', 'note', 'ask',
           'cardTitles', 'cardCaptions', 'cardBackNotes',
           'photoSlots', 'customChoices', 'replyBoxId', 'replyPublicKey',
-          'createdAt'
+          'createdAt',
+          'hasAudio', 'audioName', 'audioMime', 'audioChunks'
         ]) &&
         data.v == 2 &&
         isValidMode(data.mode) &&
@@ -110,6 +127,7 @@ service cloud.firestore {
         isValidId(data.replyBoxId) &&
         data.replyBoxId != noteId &&
         isValidBase64String(data.replyPublicKey, 200, 1200) &&
+        isValidOptionalAudioMeta(data) &&
         data.createdAt == request.time;
     }
 
@@ -123,6 +141,16 @@ service cloud.firestore {
         data.dataUrl.size() >= 32 &&
         data.dataUrl.size() <= 180000 &&
         data.dataUrl[0:23] == 'data:image/jpeg;base64,' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidAudioChunk(data, noteId, chunkId) {
+      return data.keys().hasAll(['noteId', 'index', 'data', 'createdAt']) &&
+        data.keys().hasOnly(['noteId', 'index', 'data', 'createdAt']) &&
+        data.noteId == noteId &&
+        data.index is int && data.index >= 0 && data.index <= 3 &&
+        chunkId == string(data.index) &&
+        isValidBase64String(data.data, 16, 600000) &&
         data.createdAt == request.time;
     }
 
@@ -212,6 +240,16 @@ service cloud.firestore {
         allow create: if isValidId(noteId) &&
           slotId.matches('^[0-3]$') &&
           isValidPhoto(incoming(), noteId, slotId) &&
+          existsAfter(/databases/$(database)/documents/notes/$(noteId));
+        allow update, delete: if false;
+      }
+
+      match /audio/{chunkId} {
+        allow list: if false;
+        allow get: if isValidId(noteId) && chunkId.matches('^[0-3]$');
+        allow create: if isValidId(noteId) &&
+          chunkId.matches('^[0-3]$') &&
+          isValidAudioChunk(incoming(), noteId, chunkId) &&
           existsAfter(/databases/$(database)/documents/notes/$(noteId));
         allow update, delete: if false;
       }

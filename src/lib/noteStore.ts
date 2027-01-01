@@ -38,6 +38,7 @@ const OPENED_SESSION_PREFIX = "a_little_note_opened_";
 const openedInMemory = new Set<string>();
 const noteCache = new Map<string, NotePayload>();
 const photoCache = new Map<string, string[]>();
+const audioCache = new Map<string, string>();
 
 const ID_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
@@ -200,6 +201,14 @@ export async function saveNoteToCloud(draft: CloudNoteDraft): Promise<SaveNoteRe
     }
   });
 
+  const validAudio =
+    draft.audio &&
+    draft.audio.chunks.length >= 1 &&
+    draft.audio.chunks.length <= 4 &&
+    draft.audio.chunks.every((ch) => ch.length >= 16 && ch.length <= 600000)
+      ? draft.audio
+      : null;
+
   const batch = writeBatch(db);
   const noteRef = doc(db, "notes", noteId);
   batch.set(noteRef, {
@@ -220,6 +229,14 @@ export async function saveNoteToCloud(draft: CloudNoteDraft): Promise<SaveNoteRe
     customChoices,
     replyBoxId: inboxKey,
     replyPublicKey: publicKeySpki,
+    ...(validAudio
+      ? {
+          hasAudio: true,
+          audioName: validAudio.name.slice(0, 80),
+          audioMime: validAudio.mimeType,
+          audioChunks: validAudio.chunks.length,
+        }
+      : {}),
     createdAt: serverTimestamp(),
   });
 
@@ -230,6 +247,18 @@ export async function saveNoteToCloud(draft: CloudNoteDraft): Promise<SaveNoteRe
       slot: photo.slot,
       dataUrl: photo.dataUrl,
       createdAt: serverTimestamp(),
+    });
+  }
+
+  if (validAudio) {
+    validAudio.chunks.forEach((chunkData, index) => {
+      const chunkRef = doc(db, "notes", noteId, "audio", String(index));
+      batch.set(chunkRef, {
+        noteId,
+        index,
+        data: chunkData,
+        createdAt: serverTimestamp(),
+      });
     });
   }
 
@@ -284,6 +313,15 @@ export async function saveNoteToCloud(draft: CloudNoteDraft): Promise<SaveNoteRe
     cardImages: draft.cardImages,
     photoSlots,
     customChoices,
+    ...(validAudio
+      ? {
+          hasAudio: true,
+          audioName: validAudio.name,
+          audioMime: validAudio.mimeType,
+          audioChunks: validAudio.chunks.length,
+          audioDataUrl: validAudio.previewDataUrl,
+        }
+      : {}),
   };
 
   return {
@@ -329,6 +367,14 @@ export async function fetchNoteFromCloud(noteId: string): Promise<NotePayload | 
         : ["", "", "", ""],
       photoSlots: Array.isArray(data.photoSlots) ? data.photoSlots : [],
       customChoices: Array.isArray(data.customChoices) ? data.customChoices : [],
+      hasAudio: Boolean(data.hasAudio),
+      audioName: typeof data.audioName === "string" ? data.audioName : undefined,
+      audioMime:
+        typeof data.audioMime === "string"
+          ? (data.audioMime as NotePayload["audioMime"])
+          : undefined,
+      audioChunks:
+        typeof data.audioChunks === "number" ? data.audioChunks : undefined,
     };
     noteCache.set(noteId, payload);
     return { ...payload };
@@ -368,6 +414,48 @@ export async function fetchNotePhotosFromCloud(
     photoCache.set(noteId, result);
   }
   return result;
+}
+
+export async function fetchNoteAudioFromCloud(
+  noteId: string,
+  audioMime: string,
+  audioChunks: number,
+): Promise<string | null> {
+  if (
+    !isValidCapabilityId(noteId) ||
+    !audioMime ||
+    audioChunks < 1 ||
+    audioChunks > 4
+  ) {
+    return null;
+  }
+
+  const cached = audioCache.get(noteId);
+  if (cached) return cached;
+
+  try {
+    const parts = await Promise.all(
+      Array.from({ length: audioChunks }, async (_, index) => {
+        const snap = await getDoc(
+          doc(db, "notes", noteId, "audio", String(index)),
+        );
+        if (!snap.exists()) return null;
+        const data = snap.data();
+        return typeof data.data === "string" ? data.data : null;
+      }),
+    );
+
+    if (parts.some((p) => !p)) {
+      return null;
+    }
+
+    const dataUrl = `data:${audioMime};base64,${parts.join("")}`;
+    audioCache.set(noteId, dataUrl);
+    return dataUrl;
+  } catch (error) {
+    console.error(`Failed loading audio for note ${noteId}:`, error);
+    return null;
+  }
 }
 
 export async function markNoteOpened(replyBoxId: string): Promise<void> {

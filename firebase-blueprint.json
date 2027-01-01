@@ -87,6 +87,25 @@
           "maxLength": 1200,
           "description": "SPKI base64 RSA-OAEP-256 public key used by respondents to encrypt replies. Private key is never stored in Firestore."
         },
+        "hasAudio": {
+          "type": "boolean",
+          "description": "Optional flag indicating sender uploaded a custom background song."
+        },
+        "audioName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Original filename of the uploaded short song clip."
+        },
+        "audioMime": {
+          "type": "string",
+          "enum": ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"],
+          "description": "Normalized audio MIME type."
+        },
+        "audioChunks": {
+          "type": "number",
+          "description": "Number of base64 audio chunks (1 to 4) stored in the audio subcollection."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -144,6 +163,36 @@
         }
       },
       "required": ["noteId", "slot", "dataUrl", "createdAt"]
+    },
+    "NoteAudioChunk": {
+      "title": "NoteAudioChunk",
+      "description": "Single base64 chunk (<= 600 KB) of an optional short song uploaded by Person A (max 4 chunks, ~1.5 MB raw audio).",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Parent keepsake note ID."
+        },
+        "index": {
+          "type": "number",
+          "description": "Chunk index (0 to 3)."
+        },
+        "data": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 600000,
+          "description": "Raw base64 chunk body (without data URL prefix)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["noteId", "index", "data", "createdAt"]
     },
     "NoteInbox": {
       "title": "NoteInbox",
@@ -288,6 +337,10 @@
     "/notes/{noteId}/photos/{slotId}": {
       "schema": { "$ref": "#/entities/NotePhoto" },
       "description": "Up to 4 compressed JPEG keepsake photos stored separately to keep main notes lightweight."
+    },
+    "/notes/{noteId}/audio/{chunkId}": {
+      "schema": { "$ref": "#/entities/NoteAudioChunk" },
+      "description": "Up to 4 base64 audio chunks storing an optional short MP3/M4A/WAV/OGG/WebM background song for the recipient."
     },
     "/inboxes/{inboxKey}": {
       "schema": { "$ref": "#/entities/NoteInbox" },

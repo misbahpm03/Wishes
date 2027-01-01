@@ -31,6 +31,14 @@ export interface CustomChoiceDef {
   tabLabel: string;
 }
 
+export interface UploadedAudioDraft {
+  name: string;
+  mimeType: "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg" | "audio/webm";
+  sizeBytes: number;
+  chunks: string[];
+  previewDataUrl: string;
+}
+
 export interface NotePayload {
   v: 1 | 2;
   noteId?: string;
@@ -52,6 +60,11 @@ export interface NotePayload {
   cardImages?: string[]; // 4 optional custom compressed JPEG data URLs (in-memory/loaded)
   photoSlots?: string[]; // slot IDs ('0'..'3') stored in Firestore subcollection
   customChoices?: CustomChoiceDef[]; // 0 or 3 custom Chapter 04 options
+  hasAudio?: boolean;
+  audioName?: string;
+  audioMime?: "audio/mpeg" | "audio/mp4" | "audio/wav" | "audio/ogg" | "audio/webm";
+  audioChunks?: number;
+  audioDataUrl?: string; // in-memory preview or reassembled data URL
 }
 
 export interface CloudNoteDraft {
@@ -69,6 +82,7 @@ export interface CloudNoteDraft {
   cardBackNotes: string[];
   cardImages: string[]; // 4 entries ('' if no custom upload)
   customChoices: CustomChoiceDef[]; // 0 or 3 items
+  audio?: UploadedAudioDraft | null;
 }
 
 export interface NoteReplyPayload {

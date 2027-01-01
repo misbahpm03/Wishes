@@ -40,7 +40,7 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
   const compactCreateLabel = lang === "bn" ? "বানাও" : "Create";
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F1EADE]/88 backdrop-blur-md border-b border-[#CFC3AF]/75">
+    <header className="sticky top-0 z-40 w-full bg-[#F1EADE]/96 sm:bg-[#F1EADE]/88 sm:backdrop-blur-sm border-b border-[#CFC3AF]/75">
       <div className="max-w-5xl mx-auto px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button
@@ -188,23 +188,6 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
             >
               <span className="sm:hidden">{compactCreateLabel}</span>
               <span className="hidden sm:inline">{copy.createBtn}</span>
-            </button>
-          ) : hasAudioSource ? (
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={isPlaying ? "Pause background music" : "Play background music"}
-              aria-pressed={isPlaying}
-              className="inline-flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 text-[13px] font-medium text-[#211D1A] border border-[#CFC3AF] bg-[#FCF9F2]/80 hover:border-[#8C3A45]/50 hover:text-[#8C3A45] transition-colors whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[38px] gap-1.5"
-            >
-              {isPlaying ? (
-                <Volume2 className="w-4 h-4 text-[#8C3A45]" strokeWidth={1.6} />
-              ) : (
-                <VolumeX className="w-4 h-4 text-[#70645A]" strokeWidth={1.6} />
-              )}
-              <span className="hidden sm:inline">
-                {isPlaying ? copy.musicOn : copy.music}
-              </span>
             </button>
           ) : (
             <span className="w-4" aria-hidden="true" />
