@@ -171,5 +171,5 @@ export interface RSVPFormData {
 
 export interface ReceiptRecord extends RSVPFormData {
   submittedAt: string;
-  deliveredVia: "cloud" | "emailjs" | "local";
+  deliveredVia: "cloud" | "local";
 }

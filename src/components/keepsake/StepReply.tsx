@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import emailjs from "@emailjs/browser";
 import { ArrowLeft, Send, Loader2 } from "lucide-react";
 import { InvitationTicket } from "./InvitationTicket";
 import { BrassPaperclip } from "./CraftDetails";
@@ -80,11 +79,7 @@ export const StepReply: React.FC<StepReplyProps> = ({
   const onSubmit = async (data: RSVPFormData) => {
     setSubmitError(null);
     try {
-      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-      let deliveredVia: "cloud" | "emailjs" | "local" = "local";
+      let deliveredVia: "cloud" | "local" = "local";
       const selectedChoiceObj =
         choices.find((c) => c.id === data.dateType) ?? choices[0];
       const choiceTitle =
@@ -109,21 +104,6 @@ export const StepReply: React.FC<StepReplyProps> = ({
           },
         );
         deliveredVia = "cloud";
-      } else if (serviceId && templateId && publicKey) {
-        await emailjs.send(
-          serviceId,
-          templateId,
-          {
-            from_name: data.fullName,
-            date_type: choiceTitle,
-            preferred_date: data.preferredDate || "Not specified",
-            preferred_time: data.preferredTime || "Not specified",
-            preferred_place: data.preferredPlace || "Open to suggestions",
-            message: data.message || "No extra note added",
-          },
-          publicKey,
-        );
-        deliveredVia = "emailjs";
       } else {
         await new Promise((resolve) => window.setTimeout(resolve, 450));
       }
