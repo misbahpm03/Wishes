@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "KeepsakeNote": {
+      "title": "KeepsakeNote",
+      "description": "Immutable recipient-facing New Year 2027 digital keepsake crafted by Person A.",
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "description": "Schema version (2 for cloud-backed encrypted two-way keepsakes)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["newyear", "friends", "crush"],
+          "description": "Occasion mode selected by the sender."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "bn"],
+          "description": "Display language (English or বাংলা)."
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Recipient name displayed on the envelope and letter."
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "Whether the sender chose anonymous mystery mode."
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Sender name (empty when anonymous)."
+        },
+        "anonymousHint": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional clue shown when anonymous mode is active."
+        },
+        "envelopeHeading": {
+          "type": "string",
+          "maxLength": 90,
+          "description": "Optional custom envelope headline."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Main handcrafted letter text."
+        },
+        "ask": {
+          "type": "boolean",
+          "description": "Whether Chapter 04 interactive choice cards are shown."
+        },
+        "cardTitles": {
+          "type": "array",
+          "description": "Optional 4 custom titles for the keepsake prints."
+        },
+        "cardCaptions": {
+          "type": "array",
+          "description": "Optional 4 custom front captions for the keepsake prints."
+        },
+        "cardBackNotes": {
+          "type": "array",
+          "description": "Optional 4 custom back-of-card notes for the keepsake prints."
+        },
+        "photoSlots": {
+          "type": "array",
+          "description": "List of photo slot IDs ('0'..'3') present in the photos subcollection."
+        },
+        "customChoices": {
+          "type": "array",
+          "description": "Optional 3 custom choice options for Chapter 04."
+        },
+        "replyBoxId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Write-target inbox document ID for open counts and encrypted responses."
+        },
+        "replyPublicKey": {
+          "type": "string",
+          "minLength": 200,
+          "maxLength": 1200,
+          "description": "SPKI base64 RSA-OAEP-256 public key used by respondents to encrypt replies. Private key is never stored in Firestore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "v",
+        "mode",
+        "lang",
+        "to",
+        "isAnonymous",
+        "from",
+        "anonymousHint",
+        "envelopeHeading",
+        "note",
+        "ask",
+        "cardTitles",
+        "cardCaptions",
+        "cardBackNotes",
+        "photoSlots",
+        "customChoices",
+        "replyBoxId",
+        "replyPublicKey",
+        "createdAt"
+      ]
+    },
+    "NotePhoto": {
+      "title": "NotePhoto",
+      "description": "Single compressed JPEG photo attached to a keepsake print slot (0-3).",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Parent keepsake note ID."
+        },
+        "slot": {
+          "type": "number",
+          "description": "Card slot index (0 to 3)."
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 180000,
+          "pattern": "^data:image/jpeg;base64,",
+          "description": "Compressed base64 JPEG image data URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["noteId", "slot", "dataUrl", "createdAt"]
+    },
+    "NoteInbox": {
+      "title": "NoteInbox",
+      "description": "Separate private inbox summary tracking open/reply counts for Person A. Actual replies live encrypted in the responses subcollection.",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64,
+          "description": "Associated keepsake note ID."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Recipient name shown in Person A's inbox."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["newyear", "friends", "crush"],
+          "description": "Mode of the sent keepsake."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "bn"],
+          "description": "Language of the sent keepsake."
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "Whether the note was sent anonymously."
+        },
+        "encrypted": {
+          "type": "boolean",
+          "description": "Indicates replies in the responses subcollection are end-to-end encrypted."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "opened", "replied"],
+          "description": "Aggregate lifecycle status of the keepsake."
+        },
+        "openCount": {
+          "type": "number",
+          "description": "Total number of times the wax seal was broken."
+        },
+        "replyCount": {
+          "type": "number",
+          "description": "Total number of encrypted responses received."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "firstOpenedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the first envelope open."
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the most recent envelope open."
+        },
+        "repliedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the most recent reply."
+        }
+      },
+      "required": [
+        "noteId",
+        "recipientName",
+        "mode",
+        "lang",
+        "isAnonymous",
+        "encrypted",
+        "status",
+        "openCount",
+        "replyCount",
+        "createdAt"
+      ]
+    },
+    "EncryptedInboxResponse": {
+      "title": "EncryptedInboxResponse",
+      "description": "Immutable end-to-end encrypted reply submitted by any respondent. Decrypted solely in Person A's browser using the Secret Inbox key fragment.",
+      "type": "object",
+      "properties": {
+        "inboxKey": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "noteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "alg": {
+          "type": "string",
+          "enum": ["RSA-OAEP-256+AES-256-GCM"]
+        },
+        "ciphertext": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 8000
+        },
+        "iv": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 32
+        },
+        "wrappedKey": {
+          "type": "string",
+          "minLength": 200,
+          "maxLength": 1024
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inboxKey",
+        "noteId",
+        "alg",
+        "ciphertext",
+        "iv",
+        "wrappedKey",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/KeepsakeNote" },
+      "description": "Immutable recipient-facing keepsake notes fetched directly by unguessable ID."
+    },
+    "/notes/{noteId}/photos/{slotId}": {
+      "schema": { "$ref": "#/entities/NotePhoto" },
+      "description": "Up to 4 compressed JPEG keepsake photos stored separately to keep main notes lightweight."
+    },
+    "/inboxes/{inboxKey}": {
+      "schema": { "$ref": "#/entities/NoteInbox" },
+      "description": "Separate private inbox metadata and live open/reply counters."
+    },
+    "/inboxes/{inboxKey}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/EncryptedInboxResponse" },
+      "description": "Append-only end-to-end encrypted replies enabling multiple responses per note while keeping content private to Person A."
+    }
+  }
+}

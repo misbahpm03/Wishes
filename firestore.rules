@@ -1,0 +1,254 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 16 &&
+        id.size() <= 64 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMode(mode) {
+      return mode in ['newyear', 'friends', 'crush'];
+    }
+
+    function isValidLang(lang) {
+      return lang in ['en', 'bn'];
+    }
+
+    function isValidChoiceId(choiceId) {
+      return choiceId in ['primary', 'secondary', 'note'];
+    }
+
+    function isValidChoiceMap(choice) {
+      return choice is map &&
+        choice.keys().hasAll(['id', 'title', 'subtitle', 'description', 'tabLabel']) &&
+        choice.keys().hasOnly(['id', 'title', 'subtitle', 'description', 'tabLabel']) &&
+        isValidChoiceId(choice.id) &&
+        choice.title is string && choice.title.size() >= 1 && choice.title.size() <= 60 &&
+        choice.subtitle is string && choice.subtitle.size() <= 80 &&
+        choice.description is string && choice.description.size() <= 220 &&
+        choice.tabLabel is string && choice.tabLabel.size() >= 1 && choice.tabLabel.size() <= 30;
+    }
+
+    function isValidCustomChoices(choices) {
+      return choices is list && (
+        choices.size() == 0 ||
+        (choices.size() == 3 &&
+          isValidChoiceMap(choices[0]) &&
+          isValidChoiceMap(choices[1]) &&
+          isValidChoiceMap(choices[2]))
+      );
+    }
+
+    function isValidStringListOfFour(items, maxLen) {
+      return items is list &&
+        items.size() == 4 &&
+        items[0] is string && items[0].size() <= maxLen &&
+        items[1] is string && items[1].size() <= maxLen &&
+        items[2] is string && items[2].size() <= maxLen &&
+        items[3] is string && items[3].size() <= maxLen;
+    }
+
+    function isValidPhotoSlots(slots) {
+      return slots is list &&
+        slots.size() <= 4 &&
+        slots.hasOnly(['0', '1', '2', '3']);
+    }
+
+    function isValidBase64String(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen &&
+        value.matches('^[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidNote(data, noteId) {
+      return data.keys().hasAll([
+          'v', 'mode', 'lang', 'to', 'isAnonymous', 'from',
+          'anonymousHint', 'envelopeHeading', 'note', 'ask',
+          'cardTitles', 'cardCaptions', 'cardBackNotes',
+          'photoSlots', 'customChoices', 'replyBoxId', 'replyPublicKey',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'v', 'mode', 'lang', 'to', 'isAnonymous', 'from',
+          'anonymousHint', 'envelopeHeading', 'note', 'ask',
+          'cardTitles', 'cardCaptions', 'cardBackNotes',
+          'photoSlots', 'customChoices', 'replyBoxId', 'replyPublicKey',
+          'createdAt'
+        ]) &&
+        data.v == 2 &&
+        isValidMode(data.mode) &&
+        isValidLang(data.lang) &&
+        data.to is string && data.to.size() >= 1 && data.to.size() <= 40 &&
+        data.isAnonymous is bool &&
+        data.from is string && data.from.size() <= 40 &&
+        (!data.isAnonymous || data.from.size() == 0) &&
+        data.anonymousHint is string && data.anonymousHint.size() <= 120 &&
+        data.envelopeHeading is string && data.envelopeHeading.size() <= 90 &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 800 &&
+        data.ask is bool &&
+        isValidStringListOfFour(data.cardTitles, 60) &&
+        isValidStringListOfFour(data.cardCaptions, 140) &&
+        isValidStringListOfFour(data.cardBackNotes, 220) &&
+        isValidPhotoSlots(data.photoSlots) &&
+        isValidCustomChoices(data.customChoices) &&
+        isValidId(data.replyBoxId) &&
+        data.replyBoxId != noteId &&
+        isValidBase64String(data.replyPublicKey, 200, 1200) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidPhoto(data, noteId, slotId) {
+      return data.keys().hasAll(['noteId', 'slot', 'dataUrl', 'createdAt']) &&
+        data.keys().hasOnly(['noteId', 'slot', 'dataUrl', 'createdAt']) &&
+        data.noteId == noteId &&
+        data.slot is int && data.slot >= 0 && data.slot <= 3 &&
+        slotId == string(data.slot) &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 32 &&
+        data.dataUrl.size() <= 180000 &&
+        data.dataUrl[0:23] == 'data:image/jpeg;base64,' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidInboxCreate(data) {
+      return data.keys().hasAll([
+          'noteId', 'recipientName', 'mode', 'lang',
+          'isAnonymous', 'encrypted', 'status',
+          'openCount', 'replyCount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'noteId', 'recipientName', 'mode', 'lang',
+          'isAnonymous', 'encrypted', 'status',
+          'openCount', 'replyCount', 'createdAt'
+        ]) &&
+        isValidId(data.noteId) &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 40 &&
+        isValidMode(data.mode) &&
+        isValidLang(data.lang) &&
+        data.isAnonymous is bool &&
+        data.encrypted == true &&
+        data.status == 'sent' &&
+        data.openCount == 0 &&
+        data.replyCount == 0 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidInboxResponse(data, inboxKey) {
+      return data.keys().hasAll([
+          'inboxKey', 'noteId', 'alg', 'ciphertext', 'iv', 'wrappedKey', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'inboxKey', 'noteId', 'alg', 'ciphertext', 'iv', 'wrappedKey', 'createdAt'
+        ]) &&
+        data.inboxKey == inboxKey &&
+        isValidId(data.noteId) &&
+        data.alg == 'RSA-OAEP-256+AES-256-GCM' &&
+        isValidBase64String(data.ciphertext, 16, 8000) &&
+        isValidBase64String(data.iv, 12, 32) &&
+        isValidBase64String(data.wrappedKey, 200, 1024) &&
+        data.createdAt == request.time;
+    }
+
+    function isOpenIncrementValid() {
+      let currentCount = ('openCount' in existing()) ? existing().openCount : 0;
+      let changed = incoming().diff(existing()).affectedKeys();
+      return existing().encrypted == true &&
+        incoming().openCount is int &&
+        incoming().openCount == currentCount + 1 &&
+        incoming().openCount <= 100000 &&
+        incoming().openedAt == request.time &&
+        (
+          (
+            existing().status == 'sent' &&
+            incoming().status == 'opened' &&
+            incoming().firstOpenedAt == request.time &&
+            changed.hasOnly(['status', 'openCount', 'openedAt', 'firstOpenedAt'])
+          ) ||
+          (
+            existing().status != 'sent' &&
+            incoming().status == existing().status &&
+            changed.hasOnly(['openCount', 'openedAt'])
+          )
+        );
+    }
+
+    function isReplyCountIncrementValid() {
+      let currentReplies = ('replyCount' in existing()) ? existing().replyCount : 0;
+      let changed = incoming().diff(existing()).affectedKeys();
+      return existing().encrypted == true &&
+        incoming().status == 'replied' &&
+        incoming().replyCount is int &&
+        incoming().replyCount == currentReplies + 1 &&
+        incoming().replyCount <= 1000 &&
+        incoming().repliedAt == request.time &&
+        changed.hasOnly(['status', 'replyCount', 'repliedAt']);
+    }
+
+    match /notes/{noteId} {
+      allow list: if false;
+      allow get: if isValidId(noteId);
+      allow create: if isValidId(noteId) && isValidNote(incoming(), noteId);
+      allow update, delete: if false;
+
+      match /photos/{slotId} {
+        allow list: if false;
+        allow get: if isValidId(noteId) && slotId.matches('^[0-3]$');
+        allow create: if isValidId(noteId) &&
+          slotId.matches('^[0-3]$') &&
+          isValidPhoto(incoming(), noteId, slotId) &&
+          existsAfter(/databases/$(database)/documents/notes/$(noteId));
+        allow update, delete: if false;
+      }
+    }
+
+    match /inboxes/{inboxKey} {
+      allow list: if false;
+      allow get: if isValidId(inboxKey);
+      allow create: if isValidId(inboxKey) &&
+        isValidInboxCreate(incoming()) &&
+        existsAfter(/databases/$(database)/documents/notes/$(incoming().noteId)) &&
+        getAfter(/databases/$(database)/documents/notes/$(incoming().noteId)).data.replyBoxId == inboxKey;
+      allow update: if isValidId(inboxKey) && (
+        isOpenIncrementValid() ||
+        isReplyCountIncrementValid()
+      );
+      allow delete: if false;
+
+      // Append-only encrypted responses subcollection (supports multiple replies per note!)
+      match /responses/{responseId} {
+        allow get: if isValidId(inboxKey) && isValidId(responseId);
+        // Bounded list strictly scoped to a single inboxKey path; payloads are end-to-end encrypted.
+        allow list: if isValidId(inboxKey) &&
+          request.query.limit != null &&
+          request.query.limit <= 50;
+        allow create: if isValidId(inboxKey) &&
+          isValidId(responseId) &&
+          isValidInboxResponse(incoming(), inboxKey) &&
+          exists(/databases/$(database)/documents/inboxes/$(inboxKey)) &&
+          get(/databases/$(database)/documents/inboxes/$(inboxKey)).data.noteId == incoming().noteId &&
+          getAfter(/databases/$(database)/documents/inboxes/$(inboxKey)).data.replyCount <= 1000 &&
+          getAfter(/databases/$(database)/documents/inboxes/$(inboxKey)).data.replyCount ==
+            (('replyCount' in get(/databases/$(database)/documents/inboxes/$(inboxKey)).data)
+              ? get(/databases/$(database)/documents/inboxes/$(inboxKey)).data.replyCount
+              : 0) + 1;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

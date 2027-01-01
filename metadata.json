@@ -1,0 +1,6 @@
+{
+  "name": "A Little Surprise",
+  "description": "A mobile-first romantic invitation web experience with soft glassmorphism, dark/light theme support, smooth motion animations, and reusable UI components.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
