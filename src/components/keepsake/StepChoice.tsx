@@ -60,9 +60,6 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
     >
       <div className="w-full max-w-5xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-[12px] tracking-[0.2em] uppercase text-[#70645A] mb-3">
-            {lang === "bn" ? "অধ্যায় ০৪ · তোমার পছন্দ" : "Chapter 04 · Your Atmosphere"}
-          </p>
           <h1
             id="choice-heading"
             className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] text-balance mb-4"
@@ -72,7 +69,7 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
           <p className="text-[15px] text-[#564C44]">
             {lang === "bn"
               ? "যেটা সবচেয়ে স্বাচ্ছন্দ্যের মনে হয় সেটাই বাছাই করো — কোনো চাপ নেই।"
-              : "Pick whichever feels most comfortable — there is no wrong answer."}
+              : "Pick whichever feels most comfortable — no pressure at all."}
           </p>
         </div>
 
@@ -125,32 +122,16 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
                 </div>
 
                 <div className="flex flex-col flex-1 p-6">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[11px] tracking-[0.18em] uppercase text-[#70645A]">
-                      {lang === "bn" ? option.indexBn : option.indexEn}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-[11px] font-medium transition-opacity",
-                        isSelected
-                          ? "text-[#8C3A45] opacity-100"
-                          : "text-[#70645A] opacity-0 group-hover:opacity-70",
-                      )}
-                    >
-                      {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
-                      {isSelected
-                        ? lang === "bn"
-                          ? "বাছাই হয়েছে"
-                          : "Selected"
-                        : lang === "bn"
-                          ? "বাছাই করো"
-                          : "Choose"}
-                    </span>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
+                      {lang === "bn" ? option.titleBn : option.titleEn}
+                    </h2>
+                    {isSelected && (
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#8C3A45] text-[#FCF9F2] shrink-0 mt-0.5">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      </span>
+                    )}
                   </div>
-
-                  <h2 className="font-serif text-2xl font-medium text-[#211D1A] mb-1">
-                    {lang === "bn" ? option.titleBn : option.titleEn}
-                  </h2>
                   <p className="text-[12px] text-[#70645A] mb-3">
                     {lang === "bn" ? option.subtitleBn : option.subtitleEn}
                   </p>

@@ -26,16 +26,9 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
   onOpenCreator,
   onOpenMyNotes,
   currentStep,
-  maxUnlockedStep,
-  onSelectStep,
-  showAskStep,
 }) => {
   const { isPlaying, togglePlay, hasAudioSource } = useAudio();
   const copy = UI_COPY[lang];
-
-  const visibleSteps = showAskStep
-    ? STEPS.slice(0, 5)
-    : STEPS.filter((s) => s.id !== 3 && s.id !== 5);
 
   const compactCreateLabel = lang === "bn" ? "বানাও" : "Create";
 
@@ -51,47 +44,8 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
           {copy.brand}
         </button>
 
-        {/* Zone 2: Chapter links when reading a note, or My Notes + EN | বাংলা switch */}
+        {/* Zone 2: My Notes (sender views only) + EN | বাংলা switch */}
         <div className="flex items-center gap-2 sm:gap-5 min-w-0">
-          {view === "open" && (
-            <nav
-              aria-label="Surprise chapters"
-              className="hidden md:flex items-center gap-5"
-            >
-              {visibleSteps.map((step) => {
-                const isUnlocked = step.id <= maxUnlockedStep;
-                const isActive =
-                  currentStep === step.id ||
-                  (currentStep === 5 && step.id === 4);
-
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    disabled={!isUnlocked}
-                    onClick={() => isUnlocked && onSelectStep(step.id)}
-                    className={cn(
-                      "relative py-1 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0",
-                      isActive
-                        ? "text-[#8C3A45]"
-                        : isUnlocked
-                          ? "text-[#564C44] hover:text-[#211D1A] cursor-pointer"
-                          : "text-[#A79E95] cursor-not-allowed",
-                    )}
-                    aria-current={isActive ? "step" : undefined}
-                  >
-                    <span className="tabular-nums mr-1 text-[11px] opacity-75">
-                      {step.index}
-                    </span>
-                    {lang === "bn" ? step.labelBn : step.labelEn}
-                    {isActive && (
-                      <span className="absolute left-0 right-0 -bottom-[2px] h-[1.5px] bg-[#8C3A45]" />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
 
           {view !== "open" && (
             <button
@@ -177,9 +131,7 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
               </span>
             </button>
           ) : view === "open" ? (
-            <span className="text-[11px] sm:text-xs text-[#70645A] whitespace-nowrap shrink-0 tabular-nums">
-              {STEPS[currentStep].index} / 06
-            </span>
+            <span className="w-4" aria-hidden="true" />
           ) : view !== "create" ? (
             <button
               type="button"

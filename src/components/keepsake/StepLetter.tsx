@@ -62,12 +62,9 @@ export const StepLetter: React.FC<StepLetterProps> = ({
             />
 
             <div className="relative z-10">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 mb-8 border-b border-[#E0D6C3]">
-                <span className="text-[12px] tracking-[0.18em] uppercase text-[#70645A]">
-                  {lang === "bn" ? "অধ্যায় ০২ · একটি ছোট চিঠি" : "Chapter 02 · A Quiet Note"}
-                </span>
-                <span className="font-serif italic text-sm text-[#70645A]">
-                  New Year 2027
+              <div className="flex items-baseline justify-end pb-4 mb-7 border-b border-[#E0D6C3]/80">
+                <span className="font-serif italic text-sm text-[#8C7F73]">
+                  2027
                 </span>
               </div>
 
@@ -118,18 +115,13 @@ export const StepLetter: React.FC<StepLetterProps> = ({
                     {senderDisplay}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <p className="text-[12px] text-[#70645A] tracking-wide">
-                    {lang === "bn" ? "যত্ন নিয়ে পাঠানো" : "Sent with care"}
-                  </p>
-                  <img
-                    src={POSTAGE_STAMP_IMAGE}
-                    alt=""
-                    aria-hidden="true"
-                    referrerPolicy="no-referrer"
-                    className="hidden sm:block w-12 h-14 object-cover mix-blend-multiply opacity-80 -rotate-[4deg]"
-                  />
-                </div>
+                <img
+                  src={POSTAGE_STAMP_IMAGE}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="hidden sm:block w-11 h-13 object-cover mix-blend-multiply opacity-75 -rotate-[4deg]"
+                />
               </motion.div>
             </div>
           </article>

@@ -26,7 +26,6 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
   const cards = MODE_CARDS[payload.mode];
   const [activeIndex, setActiveIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [readIds, setReadIds] = useState<string[]>([cards[0].id]);
 
   const card = cards[activeIndex];
   const displayTitle =
@@ -45,13 +44,10 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
   const selectCard = (index: number) => {
     setActiveIndex(index);
     setIsFlipped(false);
-    const id = cards[index].id;
-    setReadIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
 
   const handleToggleFlip = () => {
     setIsFlipped((prev) => !prev);
-    setReadIds((prev) => (prev.includes(card.id) ? prev : [...prev, card.id]));
   };
 
   const handlePrevCard = () => {
@@ -69,25 +65,18 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
     >
       <div className="w-full max-w-4xl mx-auto">
         <div className="text-center max-w-xl mx-auto mb-10">
-          <p className="text-[12px] tracking-[0.2em] uppercase text-[#70645A] mb-3">
-            {lang === "bn" ? "অধ্যায় ০৩ · ছোট স্মৃতি" : "Chapter 03 · Little Keepsakes"} ·{" "}
-            <span className="tabular-nums">
-              {readIds.length} / {cards.length}
-            </span>{" "}
-            {lang === "bn" ? "দেখা হয়েছে" : "viewed"}
-          </p>
           <h1
             id="moments-heading"
             className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] text-balance mb-3"
           >
             {lang === "bn"
-              ? "ভেতরে লুকানো চারটি ছোট ছবি"
-              : "Four small prints tucked inside"}
+              ? "কিছু প্রিয় স্মৃতি"
+              : "A few small memories"}
           </h1>
           <p className="text-sm sm:text-[15px] text-[#564C44]">
             {lang === "bn"
-              ? "যেকোনো কার্ডে ক্লিক করে পেছনের নোটটি পড়ে দেখো।"
-              : "Click any print to turn it over and read the note on the back."}
+              ? "ছবিতে স্পর্শ করে পেছনের নোটটি পড়ে দেখো।"
+              : "Tap any photo to read the note on the back."}
           </p>
         </div>
 
@@ -144,24 +133,20 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                         )}
                       </div>
 
-                      <div className="pt-5 flex items-baseline justify-between gap-4">
-                        <span className="font-serif text-2xl font-medium text-[#211D1A]">
+                      <div className="pt-5">
+                        <span className="font-serif text-2xl font-medium text-[#211D1A] block">
                           {displayTitle}
-                        </span>
-                        <span className="text-[11px] tracking-[0.18em] uppercase text-[#70645A] tabular-nums shrink-0">
-                          {card.number}
                         </span>
                       </div>
 
-                      <p className="mt-2 font-serif italic text-[17px] leading-snug text-[#564C44]">
+                      <p className="mt-1.5 font-serif italic text-[17px] leading-snug text-[#564C44]">
                         {displayCaption}
                       </p>
 
-                      <div className="mt-4 pt-3 border-t border-[#ECE6DA] flex items-center justify-between text-xs text-[#70645A]">
-                        <span>{lang === "bn" ? card.locationHintBn : card.locationHintEn}</span>
+                      <div className="mt-4 pt-3 border-t border-[#ECE6DA] flex items-center justify-end text-xs">
                         <span className="inline-flex items-center gap-1.5 text-[#8C3A45] font-medium">
                           <RotateCw className="w-3.5 h-3.5" strokeWidth={1.7} />
-                          {lang === "bn" ? "উল্টো দিক" : "Turn over"}
+                          {lang === "bn" ? "পেছনের নোট" : "Read note"}
                         </span>
                       </div>
                     </div>
@@ -172,20 +157,11 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                         className="pointer-events-none absolute inset-2.5 sm:inset-3 border border-[#E5DEC9]"
                       />
 
-                      <div className="relative z-10">
-                        <div className="flex items-baseline justify-between gap-2 pb-3 sm:pb-4 border-b border-[#E5DEC9]">
-                          <span className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase text-[#70645A] tabular-nums">
-                            {lang === "bn" ? "পেছনের নোট" : "Back of print"} · {card.number}
-                          </span>
-                          <span className="font-serif italic text-xs text-[#8C3A45]">
-                            Note
-                          </span>
-                        </div>
-
-                        <h2 className="font-serif text-xl sm:text-3xl font-medium text-[#211D1A] mt-4 sm:mt-6 mb-2.5 sm:mb-4">
-                          {lang === "bn" ? card.backHeadingBn : card.backHeadingEn}
+                      <div className="relative z-10 flex-1 flex flex-col justify-center">
+                        <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#211D1A] mb-3 sm:mb-4">
+                          {displayTitle}
                         </h2>
-                        <p className="font-serif text-[16px] sm:text-[19px] leading-[1.65] text-[#3A332E] break-words">
+                        <p className="font-serif text-[17px] sm:text-[20px] leading-[1.7] text-[#3A332E] break-words">
                           {displayBackNote}
                         </p>
                       </div>
@@ -280,11 +256,12 @@ export const StepMoments: React.FC<StepMomentsProps> = ({
                     </div>
                     <p
                       className={cn(
-                        "mt-1.5 text-[11px] truncate text-center tabular-nums",
+                        "mt-1.5 text-[11px] truncate text-center",
                         isActive ? "text-[#8C3A45] font-medium" : "text-[#70645A]",
                       )}
                     >
-                      {item.number}
+                      {payload.cardTitles?.[idx]?.trim() ||
+                        (lang === "bn" ? item.titleBn : item.titleEn)}
                     </p>
                   </button>
                 );

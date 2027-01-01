@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { ArrowLeft, Send, Loader2 } from "lucide-react";
-import { InvitationTicket } from "./InvitationTicket";
 import { BrassPaperclip } from "./CraftDetails";
 import { MODE_CHOICES, UI_COPY } from "../../data/content";
 import { submitNoteReply } from "../../lib/noteStore";
@@ -70,11 +69,6 @@ export const StepReply: React.FC<StepReplyProps> = ({
   }, [initialChoice, payload.ask, setValue]);
 
   const dateType = watch("dateType");
-  const fullName = watch("fullName");
-  const preferredDate = watch("preferredDate");
-  const preferredTime = watch("preferredTime");
-  const preferredPlace = watch("preferredPlace");
-  const message = watch("message");
 
   const onSubmit = async (data: RSVPFormData) => {
     setSubmitError(null);
@@ -124,7 +118,7 @@ export const StepReply: React.FC<StepReplyProps> = ({
       setSubmitError(
         lang === "bn"
           ? "এখন পাঠানো যাচ্ছে না, একটু পর আবার চেষ্টা করো।"
-          : "Your note could not be sent right now. Please try again in a moment.",
+          : "Your reply could not be sent right now. Please try again in a moment.",
       );
     }
   };
@@ -134,11 +128,8 @@ export const StepReply: React.FC<StepReplyProps> = ({
       aria-labelledby="reply-heading"
       className="min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center py-10 px-4 sm:px-6"
     >
-      <div className="w-full max-w-5xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-[12px] tracking-[0.2em] uppercase text-[#70645A] mb-3">
-            {lang === "bn" ? "অধ্যায় ০৫ · উত্তর পাঠাও" : "Chapter 05 · Send a Reply"}
-          </p>
+      <div className="w-full max-w-xl mx-auto">
+        <div className="text-center mb-10">
           <h1
             id="reply-heading"
             className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] text-balance mb-3"
@@ -148,54 +139,26 @@ export const StepReply: React.FC<StepReplyProps> = ({
           <p className="text-[15px] text-[#564C44]">{copy.replySub}</p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-24 relative">
-            <div
-              aria-hidden="true"
-              className="hidden sm:block absolute -inset-2 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet -rotate-[2deg] shadow-sm"
-            />
-            <div
-              aria-hidden="true"
-              className="washi-tape washi-cream absolute -top-3 left-8 w-16 h-5 -rotate-[7deg] z-30"
-            />
-            <BrassPaperclip className="hidden sm:block absolute -top-6 right-6 w-7 h-16 rotate-[5deg] z-30" />
-
-            <InvitationTicket
-              mode={payload.mode}
-              lang={lang}
-              customChoices={payload.customChoices}
-              choice={dateType}
-              guestName={fullName}
-              preferredDate={preferredDate}
-              preferredTime={preferredTime}
-              preferredPlace={preferredPlace}
-              note={message}
-            />
-            <p className="relative z-10 mt-4 text-center text-xs text-[#70645A]">
-              {isLiveCloudNote
-                ? lang === "bn"
-                  ? "লাইভ প্রিভিউ · সিল করলেই উত্তরটি প্রেরকের ইনবক্সে পৌঁছে যাবে"
-                  : "Live preview · Sealing sends your reply straight to the sender's private inbox"
-                : lang === "bn"
-                  ? "লাইভ প্রিভিউ · সিল করার পর মেসেঞ্জার বা হোয়াটসঅ্যাপে কপি করতে পারবে"
-                  : "Live preview · Copy your reply to send back on Messenger or WhatsApp"}
-            </p>
-          </div>
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="hidden sm:block absolute -inset-2.5 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet rotate-[1.1deg]"
+          />
+          <div
+            aria-hidden="true"
+            className="washi-tape washi-sage absolute -top-3 left-8 w-20 h-5 -rotate-[5deg] z-20"
+          />
+          <BrassPaperclip className="hidden sm:block absolute -top-6 right-7 w-7 h-16 rotate-[5deg] z-20" />
 
           <form
             onSubmit={handleSubmit(onSubmit)}
             noValidate
-            className="relative lg:col-span-7 cotton-sheet border border-[#D5C9B6] p-6 sm:p-10 space-y-6"
+            className="relative cotton-sheet border border-[#D5C9B6] p-6 sm:p-10 space-y-6"
           >
-            <div
-              aria-hidden="true"
-              className="washi-tape washi-sage absolute -top-3 right-10 w-20 h-5 rotate-[5deg] z-20"
-            />
-
             {payload.ask && (
               <div>
-                <span className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2.5">
-                  {lang === "bn" ? "পছন্দ" : "Preference"}
+                <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2.5">
+                  {lang === "bn" ? "তোমার পছন্দ" : "Your Choice"}
                 </span>
                 <div
                   role="group"
@@ -230,7 +193,7 @@ export const StepReply: React.FC<StepReplyProps> = ({
             <div>
               <label
                 htmlFor="reply-name"
-                className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
               >
                 {lang === "bn" ? "তোমার নাম" : "Your Name"}
               </label>
@@ -254,69 +217,51 @@ export const StepReply: React.FC<StepReplyProps> = ({
 
             {dateType !== "note" && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
                       htmlFor="reply-date"
-                      className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                      className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
                     >
-                      {lang === "bn" ? "তারিখ" : "Preferred Day"}
+                      {lang === "bn" ? "সুবিধামতো দিন" : "Preferred Day"}{" "}
+                      <span className="font-normal lowercase text-[#8C7F73]">
+                        {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
+                      </span>
                     </label>
                     <input
                       id="reply-date"
                       type="date"
-                      {...register("preferredDate", {
-                        validate: (val) =>
-                          Boolean(val)
-                            ? true
-                            : lang === "bn"
-                              ? "একটি দিন বাছাই করো।"
-                              : "Please pick a day that works.",
-                      })}
+                      {...register("preferredDate")}
                       className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
                     />
-                    {errors.preferredDate && (
-                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#8C3A45]">
-                        {errors.preferredDate.message}
-                      </p>
-                    )}
                   </div>
 
                   <div>
                     <label
                       htmlFor="reply-time"
-                      className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                      className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
                     >
-                      {lang === "bn" ? "সময়" : "Preferred Time"}
+                      {lang === "bn" ? "সময়" : "Preferred Time"}{" "}
+                      <span className="font-normal lowercase text-[#8C7F73]">
+                        {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
+                      </span>
                     </label>
                     <input
                       id="reply-time"
                       type="time"
-                      {...register("preferredTime", {
-                        validate: (val) =>
-                          Boolean(val)
-                            ? true
-                            : lang === "bn"
-                              ? "একটি সময় দাও।"
-                              : "Please suggest a comfortable time.",
-                      })}
+                      {...register("preferredTime")}
                       className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
                     />
-                    {errors.preferredTime && (
-                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#8C3A45]">
-                        {errors.preferredTime.message}
-                      </p>
-                    )}
                   </div>
                 </div>
 
                 <div>
                   <label
                     htmlFor="reply-place"
-                    className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                    className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
                   >
-                    {lang === "bn" ? "প্রিয় জায়গা" : "A Favorite Spot"}{" "}
-                    <span className="font-normal lowercase text-[#70645A]">
+                    {lang === "bn" ? "প্রিয় জায়গা" : "Favorite Spot"}{" "}
+                    <span className="font-normal lowercase text-[#8C7F73]">
                       {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
                     </span>
                   </label>
@@ -339,17 +284,17 @@ export const StepReply: React.FC<StepReplyProps> = ({
             <div>
               <label
                 htmlFor="reply-message"
-                className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
               >
                 {dateType === "note"
                   ? lang === "bn"
-                    ? "তোমার ছোট উত্তর"
-                    : "Your Note"
+                    ? "তোমার বার্তা"
+                    : "Your Message"
                   : lang === "bn"
-                    ? "ছোট নোট"
+                    ? "ছোট কিছু কথা"
                     : "A Short Note"}{" "}
                 {dateType !== "note" && (
-                  <span className="font-normal lowercase text-[#70645A]">
+                  <span className="font-normal lowercase text-[#8C7F73]">
                     {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
                   </span>
                 )}
@@ -368,10 +313,10 @@ export const StepReply: React.FC<StepReplyProps> = ({
                     dateType !== "note" || Boolean(val?.trim())
                       ? true
                       : lang === "bn"
-                        ? "একটি ছোট নোট লিখে দাও।"
-                        : "Please add a short note before sealing.",
+                        ? "ছোট্ট একটি বার্তা লিখে দাও।"
+                        : "Please write a short message first.",
                 })}
-                className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none transition-colors resize-none leading-relaxed"
+                className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] font-serif text-[18px] text-[#211D1A] placeholder:text-[#9A9087] placeholder:font-sans placeholder:text-sm focus:border-[#8C3A45] focus:outline-none transition-colors resize-none leading-relaxed"
               />
               {errors.message && (
                 <p role="alert" className="mt-1.5 text-xs font-medium text-[#8C3A45]">
@@ -407,7 +352,7 @@ export const StepReply: React.FC<StepReplyProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{lang === "bn" ? "সিল হচ্ছে..." : "Sealing reply..."}</span>
+                    <span>{lang === "bn" ? "পাঠানো হচ্ছে..." : "Sending..."}</span>
                   </>
                 ) : (
                   <>

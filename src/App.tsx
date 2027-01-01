@@ -529,14 +529,7 @@ function AppContent() {
             <footer className="relative z-10 border-t border-[#DFD5C3]/80 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] px-5 sm:px-8">
               <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[#70645A]">
                 <span>{copy.footerLeft}</span>
-                {view === "open" ? (
-                  <span className="tabular-nums">
-                    {STEPS[currentStep].index} of 06 ·{" "}
-                    {lang === "bn"
-                      ? STEPS[currentStep].titleBn
-                      : STEPS[currentStep].titleEn}
-                  </span>
-                ) : (
+                {view !== "open" && (
                   <button
                     type="button"
                     onClick={handleOpenCreator}
