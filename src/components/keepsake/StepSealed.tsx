@@ -164,7 +164,7 @@ export const StepSealed: React.FC<StepSealedProps> = ({
 
               <div className="pt-3 border-t border-[#E5DEC9] flex items-baseline justify-end">
                 <span className="font-cursive text-3xl text-[#8C3A45] leading-none">
-                  — {receipt.fullName}
+                  {receipt.fullName}
                 </span>
               </div>
             </div>

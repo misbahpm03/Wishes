@@ -56,8 +56,8 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
           </h1>
           <p className="text-[15px] text-[#564C44]">
             {lang === "bn"
-              ? "যেটা সবচেয়ে স্বাচ্ছন্দ্যের মনে হয় সেটাই বাছাই করো — কোনো চাপ নেই।"
-              : "Pick whichever feels most comfortable — no pressure at all."}
+              ? "যেটা সবচেয়ে স্বাচ্ছন্দ্যের মনে হয় সেটাই বাছাই করো, কোনো চাপ নেই।"
+              : "Pick whichever feels most comfortable, no pressure at all."}
           </p>
         </div>
 

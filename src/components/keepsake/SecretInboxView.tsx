@@ -331,7 +331,7 @@ export const SecretInboxView: React.FC<SecretInboxViewProps> = ({
                 ? "একই লিংক দিয়ে যতজন উত্তর পাঠাবে, প্রতিটি উত্তর নিচে আলাদাভাবে জমা হবে।"
                 : "Every reply sent through your share link arrives privately right below."
               : lang === "bn"
-                ? "এই পেজটি লাইভ আপডেট হবে — কেউ খাম খুললে বা উত্তর দিলেই সাথে সাথে দেখা যাবে।"
+                ? "এই পেজটি লাইভ আপডেট হবে, কেউ খাম খুললে বা উত্তর দিলেই সাথে সাথে দেখা যাবে।"
                 : "This page updates live the moment someone opens your envelope or seals a reply."}
           </p>
         </motion.div>

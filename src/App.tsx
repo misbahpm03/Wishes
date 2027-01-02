@@ -39,7 +39,7 @@ import type {
 function AppContent() {
   const { setCustomAudioSrc, playAudio, pauseAudio } = useAudio();
   const [view, setView] = useState<AppView>("landing");
-  const [lang, setLang] = useState<AppLang>("en");
+  const [lang, setLang] = useState<AppLang>("bn");
   const [activeNote, setActiveNote] = useState<NotePayload>(DEMO_NOTE);
   const [isLiveCloudNote, setIsLiveCloudNote] = useState(false);
   const [cloudLoading, setCloudLoading] = useState(false);

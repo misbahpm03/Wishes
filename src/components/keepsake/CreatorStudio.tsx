@@ -477,11 +477,11 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const shareMessage = savedResult
     ? isAnonymous
       ? lang === "bn"
-        ? `কেউ একজন তোমার জন্য একটি গোপন ২০২৭ চিঠি রেখে গেছে — লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
-        : `Someone left a sealed 2027 note for you — tap to break the seal and read:\n${savedResult.shareUrl}`
+        ? `কেউ একজন তোমার জন্য একটি গোপন ২০২৭ চিঠি রেখে গেছে। লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
+        : `Someone left a sealed 2027 note for you. Tap to break the seal and read:\n${savedResult.shareUrl}`
       : lang === "bn"
-        ? `তোমার জন্য একটি ছোট ২০২৭ চিঠি বানিয়েছি — লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
-        : `I crafted a small sealed 2027 note for you — tap to break the seal and read:\n${savedResult.shareUrl}`
+        ? `তোমার জন্য একটি ছোট ২০২৭ চিঠি বানিয়েছি। লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
+        : `I crafted a small sealed 2027 note for you. Tap to break the seal and read:\n${savedResult.shareUrl}`
     : "";
 
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
@@ -570,7 +570,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                               ? "বন্ধু"
                               : "Friend"
                             : lang === "bn"
-                              ? "প্রথম হ্যালো"
+                              ? "তোমার ক্রাশ"
                               : "Crush";
                       return (
                         <button
@@ -764,7 +764,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     />
                   </div>
 
-                  {/* Hidden Optional Extras (Hairline Accordions — 0 nested boxes when closed) */}
+                  {/* Hidden Optional Extras (Hairline Accordions, 0 nested boxes when closed) */}
                   <div className="border-t border-[#E5DEC9] divide-y divide-[#E5DEC9]">
                     {/* Drawer 1: 4 Memory Photos */}
                     <div>
@@ -780,7 +780,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                             strokeWidth={1.6}
                           />
                           <span className="truncate">
-                            {lang === "bn" ? "৪টি স্মৃতির ছবি" : "Memory Photos"}
+                            {lang === "bn" ? "প্রিয়জনের মুহূর্ত" : "Memory Photos"}
                           </span>
                         </span>
                         <span className="inline-flex items-center gap-2 text-xs text-[#70645A] shrink-0 tabular-nums">
@@ -817,7 +817,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                             {/* Segmented switcher for the 4 memory prints */}
                             <div
                               role="group"
-                              aria-label={lang === "bn" ? "স্মৃতির ছবি নির্বাচন" : "Select memory photo"}
+                              aria-label={lang === "bn" ? "প্রিয়জনের মুহূর্ত নির্বাচন" : "Select memory photo"}
                               className="grid grid-cols-4 gap-1 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
                             >
                               {modeCards.map((card, idx) => {
@@ -1688,8 +1688,8 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                         </p>
                         <p className="text-xs text-[#564C44] mt-1">
                           {lang === "bn"
-                            ? "সব উত্তর এখানে দেখা যাবে — 'আমার চিঠি'-তেও সেভ আছে।"
-                            : "Read replies here — also saved under My Notes."}
+                            ? "সব উত্তর এখানে দেখা যাবে। 'আমার চিঠি'-তেও সেভ আছে।"
+                            : "Read replies here, also saved under My Notes."}
                         </p>
                       </div>
                     </div>
