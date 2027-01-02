@@ -66,7 +66,11 @@ function AppContent() {
     let cancelled = false;
 
     const syncFromHash = async () => {
-      const route = parseAppRoute(window.location.pathname, window.location.hash);
+      const route = parseAppRoute(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+      );
 
       if (route.type === "none") {
         setCloudLoading(false);
@@ -273,7 +277,11 @@ function AppContent() {
   const handleOpenNoteById = useCallback((noteId: string) => {
     const nextUrl = buildShareUrl(noteId);
     const parsed = new URL(nextUrl);
-    window.history.pushState(null, "", parsed.pathname);
+    window.history.pushState(
+      null,
+      "",
+      `${parsed.pathname}${parsed.search}${parsed.hash}`,
+    );
     window.dispatchEvent(new PopStateEvent("popstate"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);

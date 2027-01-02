@@ -74,8 +74,14 @@ export function readNoteFromHash(
 
 export function clearNoteHash() {
   const isNotePath = /^\/(?:foryou|for)\//.test(window.location.pathname);
-  if (window.location.hash || isNotePath) {
+  const params = new URLSearchParams(window.location.search);
+  const hasNoteQuery = params.has("foryou") || params.has("for");
+  if (window.location.hash || isNotePath || hasNoteQuery) {
+    params.delete("foryou");
+    params.delete("for");
     const nextPath = isNotePath ? "/" : window.location.pathname;
-    window.history.replaceState(null, "", nextPath + window.location.search);
+    const queryString = params.toString();
+    const nextUrl = queryString ? `${nextPath}?${queryString}` : nextPath;
+    window.history.replaceState(null, "", nextUrl);
   }
 }

@@ -101,7 +101,7 @@ function safeDecodeURIComponent(value: string): string | null {
 }
 
 export function buildShareUrl(noteId: string): string {
-  return `${window.location.origin}/foryou/${encodeURIComponent(noteId)}`;
+  return `${window.location.origin}/?foryou=${encodeURIComponent(noteId)}`;
 }
 
 export function buildInboxUrl(inboxKey: string, privateKey?: string): string {
@@ -120,21 +120,40 @@ export type ParsedHashRoute =
   | { type: "my-notes" }
   | { type: "invalid" };
 
+function parseNoteIdCandidate(raw: string | null | undefined): ParsedHashRoute {
+  if (!raw) return { type: "invalid" };
+  const decoded = safeDecodeURIComponent(raw.trim());
+  if (!decoded) return { type: "invalid" };
+  // Strip accidental trailing punctuation from forwarded chat messages
+  const cleaned = decoded.replace(/[.,;!?/)]+$/, "");
+  return isValidCapabilityId(cleaned)
+    ? { type: "open-cloud", noteId: cleaned }
+    : { type: "invalid" };
+}
+
 export function parseAppRoute(
   pathname: string = window.location.pathname,
+  search: string = window.location.search,
   hash: string = window.location.hash,
 ): ParsedHashRoute {
-  // Prefer clean path route /foryou/<noteId> (or /for/<noteId>)
+  // 1. Primary universal format: /?foryou=<noteId> (or /?for=<noteId>)
+  //    Always serves index.html on every host (AI Studio, Vercel, Netlify, mobile WebViews)
+  if (search) {
+    const params = new URLSearchParams(search);
+    const queryNoteId = params.get("foryou") ?? params.get("for");
+    if (queryNoteId !== null) {
+      return parseNoteIdCandidate(queryNoteId);
+    }
+  }
+
+  // 2. Clean path format: /foryou/<noteId> (or /for/<noteId>) for SPA hosts like Vercel
   const cleanPath = pathname.replace(/\/+$/, "");
   const pathMatch = cleanPath.match(/^\/(?:foryou|for)\/([^/]+)$/);
   if (pathMatch) {
-    const rawId = safeDecodeURIComponent(pathMatch[1].trim());
-    if (!rawId) return { type: "invalid" };
-    return isValidCapabilityId(rawId)
-      ? { type: "open-cloud", noteId: rawId }
-      : { type: "invalid" };
+    return parseNoteIdCandidate(pathMatch[1]);
   }
 
+  // 3. Hash formats: #/foryou/<id>, #foryou/<id>, #open/<id>, #inbox/..., #my-notes, #note=...
   return parseAppHash(hash);
 }
 
@@ -145,12 +164,13 @@ export function parseAppHash(hash: string = window.location.hash): ParsedHashRou
     return { type: "my-notes" };
   }
 
+  const hashForYouMatch = hash.match(/^#\/?(?:foryou|for)\/([^/]+)$/);
+  if (hashForYouMatch) {
+    return parseNoteIdCandidate(hashForYouMatch[1]);
+  }
+
   if (hash.startsWith("#open/")) {
-    const rawId = safeDecodeURIComponent(hash.slice("#open/".length).trim());
-    if (!rawId) return { type: "invalid" };
-    return isValidCapabilityId(rawId)
-      ? { type: "open-cloud", noteId: rawId }
-      : { type: "invalid" };
+    return parseNoteIdCandidate(hash.slice("#open/".length));
   }
 
   if (hash.startsWith("#inbox/")) {
