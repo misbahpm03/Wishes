@@ -126,6 +126,13 @@ export const StepChoice: React.FC<StepChoiceProps> = ({
                   <p className="text-sm leading-relaxed text-[#564C44] mt-auto">
                     {lang === "bn" ? option.descriptionBn : option.descriptionEn}
                   </p>
+                  {option.id !== "note" && (
+                    <p className="text-[11px] text-[#70645A] mt-4 pt-3 border-t border-[#E5DEC9]">
+                      {lang === "bn"
+                        ? "পরের ধাপে দিন, সময় ও জায়গা জানাতে পারবে"
+                        : "Suggest a day, time & place next"}
+                    </p>
+                  )}
                 </div>
               </motion.button>
             );

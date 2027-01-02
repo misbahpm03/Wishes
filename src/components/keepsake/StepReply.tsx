@@ -210,41 +210,42 @@ export const StepReply: React.FC<StepReplyProps> = ({
             </div>
 
             {dateType !== "note" && (
-              <>
+              <div className="pt-4 border-t border-[#E5DEC9] space-y-4">
+                <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44]">
+                  {lang === "bn" ? "সময় ও জায়গা" : "Time & Place"}{" "}
+                  <span className="font-normal lowercase text-[#8C7F73]">
+                    {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
+                  </span>
+                </p>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
                       htmlFor="reply-date"
-                      className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
+                      className="block text-[11px] font-semibold tracking-[0.14em] uppercase text-[#564C44] mb-1.5"
                     >
-                      {lang === "bn" ? "সুবিধামতো দিন" : "Preferred Day"}{" "}
-                      <span className="font-normal lowercase text-[#8C7F73]">
-                        {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
-                      </span>
+                      {lang === "bn" ? "দিন" : "Day"}
                     </label>
                     <input
                       id="reply-date"
                       type="date"
                       {...register("preferredDate")}
-                      className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
+                      className="w-full min-h-[44px] px-4 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="reply-time"
-                      className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
+                      className="block text-[11px] font-semibold tracking-[0.14em] uppercase text-[#564C44] mb-1.5"
                     >
-                      {lang === "bn" ? "সময়" : "Preferred Time"}{" "}
-                      <span className="font-normal lowercase text-[#8C7F73]">
-                        {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
-                      </span>
+                      {lang === "bn" ? "সময়" : "Time"}
                     </label>
                     <input
                       id="reply-time"
                       type="time"
                       {...register("preferredTime")}
-                      className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
+                      className="w-full min-h-[44px] px-4 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] focus:border-[#8C3A45] focus:outline-none transition-colors"
                     />
                   </div>
                 </div>
@@ -252,27 +253,28 @@ export const StepReply: React.FC<StepReplyProps> = ({
                 <div>
                   <label
                     htmlFor="reply-place"
-                    className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2"
+                    className="block text-[11px] font-semibold tracking-[0.14em] uppercase text-[#564C44] mb-1.5"
                   >
-                    {lang === "bn" ? "প্রিয় জায়গা" : "Favorite Spot"}{" "}
-                    <span className="font-normal lowercase text-[#8C7F73]">
-                      {lang === "bn" ? "(ঐচ্ছিক)" : "(optional)"}
-                    </span>
+                    {lang === "bn" ? "জায়গা" : "Place"}
                   </label>
                   <input
                     id="reply-place"
                     type="text"
                     maxLength={100}
                     placeholder={
-                      lang === "bn"
-                        ? "প্রিয় কোনো ক্যাফে বা জায়গা?"
-                        : "Any quiet café or spot you like?"
+                      dateType === "secondary"
+                        ? lang === "bn"
+                          ? "কোন জায়গা, সিনেমা হল বা আড্ডার স্পট?"
+                          : "Which place, cinema, or hangout spot?"
+                        : lang === "bn"
+                          ? "কোন ক্যাফে বা চায়ের দোকান?"
+                          : "Which café or tea spot?"
                     }
                     {...register("preferredPlace")}
-                    className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none transition-colors"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none transition-colors"
                   />
                 </div>
-              </>
+              </div>
             )}
 
             <div>

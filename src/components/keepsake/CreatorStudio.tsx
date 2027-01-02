@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Eye,
@@ -53,7 +54,8 @@ interface CreatorStudioProps {
   onBackHome: () => void;
 }
 
-type CreatorStep = 0 | 1 | 2;
+type CreatorView = "compose" | "share";
+type ExtraKey = "photos" | "choices" | "audio";
 
 const MODES: NoteMode[] = ["newyear", "friends", "crush"];
 
@@ -93,7 +95,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   onBackHome,
 }) => {
   const copy = UI_COPY[lang];
-  const [step, setStep] = useState<CreatorStep>(0);
+  const [creatorView, setCreatorView] = useState<CreatorView>("compose");
   const [mode, setMode] = useState<NoteMode>("newyear");
   const [to, setTo] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -103,7 +105,14 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [note, setNote] = useState(STARTER_TEMPLATES.newyear[lang][0].text);
   const [ask, setAsk] = useState(MODE_INFO.newyear.defaultAsk);
 
-  // Full 4 keepsake prints customization
+  // All optional extras start collapsed for a fast 3-click compose flow
+  const [openExtra, setOpenExtra] = useState<Record<ExtraKey, boolean>>({
+    photos: false,
+    choices: false,
+    audio: false,
+  });
+
+  // 4 keepsake prints customization
   const [cardTitles, setCardTitles] = useState<string[]>(["", "", "", ""]);
   const [cardCaptions, setCardCaptions] = useState<string[]>(["", "", "", ""]);
   const [cardBackNotes, setCardBackNotes] = useState<string[]>(["", "", "", ""]);
@@ -118,11 +127,13 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [audioError, setAudioError] = useState<string | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Full Chapter 04 Choice Options customization
+  // Reply choice options customization
   const [customChoices, setCustomChoices] = useState<CustomChoiceDef[]>(() =>
     buildDefaultChoices("newyear", lang),
   );
   const [choicesCustomized, setChoicesCustomized] = useState(false);
+  const [activePhotoIdx, setActivePhotoIdx] = useState<number>(0);
+  const [activeChoiceIdx, setActiveChoiceIdx] = useState<number>(0);
 
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -135,9 +146,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [storyLoading, setStoryLoading] = useState(false);
   const [storySaved, setStorySaved] = useState(false);
 
+  const toInputRef = useRef<HTMLInputElement | null>(null);
+  const noteInputRef = useRef<HTMLTextAreaElement | null>(null);
+
   const modeCards = MODE_CARDS[mode];
 
-  // Keep unedited choice options and starter template synced even when the top header EN | বাংলা switch is used
+  // Keep unedited choice options and starter template synced when EN | বাংলা switches
   useEffect(() => {
     if (!choicesCustomized) {
       setCustomChoices(buildDefaultChoices(mode, lang));
@@ -146,9 +160,16 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     const otherTemplates = STARTER_TEMPLATES[mode][otherLang].map((t) => t.text);
     if (otherTemplates.includes(note)) {
       const idx = otherTemplates.indexOf(note);
-      setNote(STARTER_TEMPLATES[mode][lang][idx]?.text ?? STARTER_TEMPLATES[mode][lang][0].text);
+      setNote(
+        STARTER_TEMPLATES[mode][lang][idx]?.text ??
+          STARTER_TEMPLATES[mode][lang][0].text,
+      );
     }
   }, [lang, mode, choicesCustomized]);
+
+  const toggleExtra = (key: ExtraKey) => {
+    setOpenExtra((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const handleModeSelect = (nextMode: NoteMode) => {
     setMode(nextMode);
@@ -205,8 +226,8 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         if (err.code === "TOO_LARGE") {
           setAudioError(
             lang === "bn"
-              ? `গানটির সাইজ বেশি বড়। সর্বোচ্চ ${formatAudioSize(MAX_AUDIO_FILE_BYTES)} (প্রায় ৩০–৯০ সেকেন্ডের ক্লিপ) আপলোড করো।`
-              : `This file is too large. Please upload a short clip up to ${formatAudioSize(MAX_AUDIO_FILE_BYTES)} (around 30–90 seconds).`,
+              ? `গানটির সাইজ বেশি বড়। সর্বোচ্চ ${formatAudioSize(MAX_AUDIO_FILE_BYTES)} আপলোড করো।`
+              : `This file is too large. Please upload a clip up to ${formatAudioSize(MAX_AUDIO_FILE_BYTES)}.`,
           );
         } else if (err.code === "INVALID_TYPE") {
           setAudioError(
@@ -257,13 +278,14 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     });
   };
 
-  const validateLetterStep = (): boolean => {
+  const validateCompose = (): boolean => {
     if (!to.trim()) {
       setFormError(
         lang === "bn"
           ? "যার জন্য বানাচ্ছো তার নাম লেখো।"
           : "Please add the recipient's name.",
       );
+      toInputRef.current?.focus();
       return false;
     }
     if (!note.trim()) {
@@ -272,6 +294,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
           ? "একটি ছোট চিঠি লিখে দাও।"
           : "Please write a short note before continuing.",
       );
+      noteInputRef.current?.focus();
       return false;
     }
     setFormError(null);
@@ -326,10 +349,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   );
 
   const handleSealAndSave = async () => {
-    if (!validateLetterStep()) {
-      setStep(0);
-      return;
-    }
+    if (!validateCompose()) return;
 
     setSaveError(null);
     setSaving(true);
@@ -352,7 +372,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         audio: uploadedAudio,
       });
       setSavedResult(result);
-      setStep(2);
+      setCreatorView("share");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Failed saving note:", err);
@@ -420,33 +440,41 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
     }
   };
 
+  const handleEditNote = () => {
+    setCreatorView("compose");
+    setSaveError(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleCreateAnother = () => {
     setTo("");
+    setFrom("");
+    setAnonymousHint("");
+    setEnvelopeHeading("");
+    setCardTitles(["", "", "", ""]);
+    setCardCaptions(["", "", "", ""]);
+    setCardBackNotes(["", "", "", ""]);
+    setCardImages(["", "", "", ""]);
+    setChoicesCustomized(false);
+    setCustomChoices(buildDefaultChoices(mode, lang));
+    setNote(STARTER_TEMPLATES[mode][lang][0].text);
     setSavedResult(null);
     setSaveError(null);
+    setFormError(null);
     setCopiedShare(false);
+    setCopiedMessenger(false);
     setCopiedInbox(false);
     setStorySaved(false);
     setUploadedAudio(null);
     setAudioError(null);
-    setStep(0);
+    setOpenExtra({ photos: false, choices: false, audio: false });
+    setActivePhotoIdx(0);
+    setActiveChoiceIdx(0);
+    setCreatorView("compose");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const shareTextEncoded = encodeURIComponent(
-    savedResult
-      ? isAnonymous
-        ? lang === "bn"
-          ? `কেউ একজন তোমার জন্য একটি গোপন ২০২৭ চিঠি রেখে গেছে — লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
-          : `Someone left a sealed 2027 note for you — tap to break the seal and read:\n${savedResult.shareUrl}`
-        : lang === "bn"
-          ? `তোমার জন্য একটি ছোট ২০২৭ চিঠি বানিয়েছি — লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
-          : `I crafted a small sealed 2027 note for you — tap to break the seal and read:\n${savedResult.shareUrl}`
-      : "",
-  );
-
-  const whatsappHref = `https://wa.me/?text=${shareTextEncoded}`;
-  const messengerCopyText = savedResult
+  const shareMessage = savedResult
     ? isAnonymous
       ? lang === "bn"
         ? `কেউ একজন তোমার জন্য একটি গোপন ২০২৭ চিঠি রেখে গেছে — লিংকটি খুলে সিল ভেঙে দেখে নাও:\n${savedResult.shareUrl}`
@@ -456,62 +484,58 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
         : `I crafted a small sealed 2027 note for you — tap to break the seal and read:\n${savedResult.shareUrl}`
     : "";
 
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
   const uploadedCount = cardImages.filter(Boolean).length;
+  const customizedCardTextCount = cardTitles.filter((t, i) =>
+    Boolean(t.trim() || cardCaptions[i]?.trim() || cardBackNotes[i]?.trim()),
+  ).length;
+  const photosSummary =
+    uploadedCount > 0
+      ? lang === "bn"
+        ? `${uploadedCount}/৪ টি ছবি`
+        : `${uploadedCount}/4 added`
+      : customizedCardTextCount > 0
+        ? lang === "bn"
+          ? "ক্যাপশন যোগ করা হয়েছে"
+          : "Captions edited"
+        : lang === "bn"
+          ? "০/৪ · ডিফল্ট"
+          : "0/4 · Defaults";
+
+  const choicesSummary = ask
+    ? choicesCustomized
+      ? lang === "bn"
+        ? "চালু · কাস্টম"
+        : "On · Custom"
+      : lang === "bn"
+        ? "চালু · ৩টি ডিফল্ট"
+        : "On · 3 defaults"
+    : lang === "bn"
+      ? "বন্ধ"
+      : "Off";
+
+  const audioSummary = uploadedAudio
+    ? uploadedAudio.name
+    : lang === "bn"
+      ? "ডিফল্ট পিয়ানো"
+      : "Default piano";
 
   return (
-    <section className="min-h-[calc(100vh-5rem)] py-10 sm:py-12 px-4 sm:px-6">
+    <section className="min-h-[calc(100vh-4.5rem)] py-6 sm:py-10 px-4 sm:px-6">
       <div className="w-full max-w-4xl mx-auto">
-        {/* Minimal 3-step creator strip */}
-        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-10 mb-8 text-[11px] sm:text-[12px] tracking-[0.14em] uppercase">
-          {[
-            { id: 0, label: lang === "bn" ? "০১ চিঠি" : "01 Letter" },
-            { id: 1, label: lang === "bn" ? "০২ ছবি ও গান" : "02 Photos & Song" },
-            { id: 2, label: lang === "bn" ? "০৩ লিংক" : "03 Share" },
-          ].map((item) => {
-            const active = step === item.id;
-            const unlocked =
-              item.id <= step || (item.id === 2 && Boolean(savedResult));
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => {
-                  if (!unlocked) return;
-                  if (item.id < 2 && step === 2) setSavedResult(null);
-                  setStep(item.id as CreatorStep);
-                }}
-                className={cn(
-                  "relative pb-1.5 transition-colors whitespace-nowrap",
-                  active
-                    ? "text-[#8C3A45] font-semibold"
-                    : unlocked
-                      ? "text-[#564C44] hover:text-[#211D1A] cursor-pointer"
-                      : "text-[#A79E95] cursor-not-allowed",
-                )}
-              >
-                {item.label}
-                {active && (
-                  <span className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#8C3A45]" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
         <AnimatePresence mode="wait">
-          {/* STEP 1: Direct Letter Composer with compact 1-row mood switcher */}
-          {step === 0 && (
+          {/* SINGLE COMPACT COMPOSER */}
+          {creatorView === "compose" && (
             <motion.div
-              key="c-step-0"
-              initial={{ opacity: 0, y: 12 }}
+              key="c-compose"
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-2xl mx-auto"
             >
-              <div className="text-center mb-7">
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A]">
+              <div className="text-center mb-5 sm:mb-6">
+                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A] text-balance">
                   {copy.creatorHeading2}
                 </h1>
               </div>
@@ -519,7 +543,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
               <div className="relative">
                 <div
                   aria-hidden="true"
-                  className="hidden sm:block absolute -inset-2.5 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet rotate-[1.1deg]"
+                  className="hidden sm:block absolute -inset-2 bg-[#ECE2D0] border border-[#D4C7B2] torn-sheet rotate-[0.9deg]"
                 />
                 <div
                   aria-hidden="true"
@@ -527,116 +551,108 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 />
                 <BrassPaperclip className="hidden sm:block absolute -top-6 right-7 w-7 h-16 rotate-[5deg] z-20" />
 
-                <div className="relative cotton-sheet border border-[#D5C9B6] p-6 sm:p-10 space-y-6">
-                  {/* Compact 1-tap Mood Switcher (no extra screen!) */}
-                  <div>
-                    <span className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-2">
-                      {lang === "bn" ? "কার জন্য" : "For"}
-                    </span>
-                    <div
-                      role="group"
-                      aria-label="Choose note mood"
-                      className="grid grid-cols-3 gap-1.5 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
-                    >
-                      {MODES.map((m) => {
-                        const selected = mode === m;
-                        const shortLabel =
-                          m === "newyear"
+                <div className="relative cotton-sheet border border-[#D5C9B6] p-5 sm:p-8 space-y-5">
+                  {/* Row 1: Compact 1-tap Mood Switcher */}
+                  <div
+                    role="group"
+                    aria-label={lang === "bn" ? "চিঠির ধরন" : "Choose note mood"}
+                    className="grid grid-cols-3 gap-1 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
+                  >
+                    {MODES.map((m) => {
+                      const selected = mode === m;
+                      const shortLabel =
+                        m === "newyear"
+                          ? lang === "bn"
+                            ? "নববর্ষ"
+                            : "New Year"
+                          : m === "friends"
                             ? lang === "bn"
-                              ? "নববর্ষ"
-                              : "New Year"
-                            : m === "friends"
-                              ? lang === "bn"
-                                ? "বন্ধু"
-                                : "Friend"
-                              : lang === "bn"
-                                ? "প্রথম হ্যালো"
-                                : "Crush";
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => handleModeSelect(m)}
-                            aria-pressed={selected}
-                            className={cn(
-                              "min-h-[40px] py-2 px-2 text-[12px] sm:text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap",
-                              selected
-                                ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
-                                : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
-                            )}
-                          >
-                            {shortLabel}
-                          </button>
-                        );
-                      })}
+                              ? "বন্ধু"
+                              : "Friend"
+                            : lang === "bn"
+                              ? "প্রথম হ্যালো"
+                              : "Crush";
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => handleModeSelect(m)}
+                          aria-pressed={selected}
+                          className={cn(
+                            "min-h-[42px] py-2 px-2 text-[12px] sm:text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                            selected
+                              ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
+                              : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
+                          )}
+                        >
+                          {shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Row 2: Recipient Name & Sender / Anonymous side-by-side on desktop */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="c-to"
+                        className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-[#564C44] mb-1.5"
+                      >
+                        {lang === "bn" ? "প্রাপকের নাম *" : "To (Name) *"}
+                      </label>
+                      <input
+                        ref={toInputRef}
+                        id="c-to"
+                        type="text"
+                        maxLength={40}
+                        value={to}
+                        onChange={(e) => {
+                          setTo(e.target.value);
+                          setFormError(null);
+                        }}
+                        placeholder={
+                          lang === "bn" ? "যেমন: নুসরাত, রাফি..." : "e.g., Sarah, Rafi..."
+                        }
+                        className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                      />
                     </div>
-                  </div>
 
-                  {/* Recipient Name */}
-                  <div>
-                    <label
-                      htmlFor="c-to"
-                      className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
-                    >
-                      {lang === "bn" ? "যার জন্য (প্রাপক) *" : "Recipient Name (To) *"}
-                    </label>
-                    <input
-                      id="c-to"
-                      type="text"
-                      maxLength={40}
-                      value={to}
-                      onChange={(e) => {
-                        setTo(e.target.value);
-                        setFormError(null);
-                      }}
-                      placeholder={lang === "bn" ? "যেমন: নুসরাত, রাফি..." : "e.g., Sarah, Rafi..."}
-                      className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
-                    />
-                  </div>
-
-                  {/* Sender Identity Mode: Named vs Anonymous Mystery */}
-                  <div className="p-4 bg-[#F6F0E4] border border-[#DFD5C3] space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        {isAnonymous ? (
-                          <EyeOff className="w-4 h-4 text-[#8C3A45]" strokeWidth={1.7} />
-                        ) : (
-                          <Eye className="w-4 h-4 text-[#564C44]" strokeWidth={1.7} />
-                        )}
-                        <span className="text-sm font-medium text-[#211D1A]">
-                          {lang === "bn" ? "গোপন প্রেরক (Anonymous) মোড" : "Anonymous Mystery Mode"}
-                        </span>
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label
+                          htmlFor={isAnonymous ? "c-hint" : "c-from"}
+                          className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#564C44] truncate"
+                        >
+                          {isAnonymous
+                            ? lang === "bn"
+                              ? "ছোট ইঙ্গিত (ঐচ্ছিক)"
+                              : "Clue (Optional)"
+                            : lang === "bn"
+                              ? "তোমার নাম"
+                              : "From (Optional)"}
+                        </label>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isAnonymous}
+                          onClick={() => setIsAnonymous((prev) => !prev)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors",
+                            isAnonymous
+                              ? "text-[#8C3A45]"
+                              : "text-[#70645A] hover:text-[#211D1A]",
+                          )}
+                        >
+                          {isAnonymous ? (
+                            <EyeOff className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5" strokeWidth={1.7} />
+                          )}
+                          <span>{lang === "bn" ? "গোপন" : "Anonymous"}</span>
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isAnonymous}
-                        onClick={() => setIsAnonymous((prev) => !prev)}
-                        className={cn(
-                          "relative w-12 h-7 shrink-0 border transition-colors cursor-pointer",
-                          isAnonymous
-                            ? "bg-[#8C3A45] border-[#8C3A45]"
-                            : "bg-[#E7DEC9] border-[#CFC3AF]",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "block w-5 h-5 bg-[#FCF9F2] transition-transform duration-200 absolute top-[3px]",
-                            isAnonymous ? "translate-x-[23px]" : "translate-x-[3px]",
-                          )}
-                        />
-                      </button>
-                    </div>
-
-                    {isAnonymous ? (
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="c-hint"
-                          className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44]"
-                        >
-                          {lang === "bn" ? "ছোট ইঙ্গিত / ক্লু (ঐচ্ছিক)" : "Mystery Hint / Clue (Optional)"}
-                        </label>
+                      {isAnonymous ? (
                         <input
                           id="c-hint"
                           type="text"
@@ -645,20 +661,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                           onChange={(e) => setAnonymousHint(e.target.value)}
                           placeholder={
                             lang === "bn"
-                              ? "যেমন: গত শীতে যে তোমাকে কফি খাইয়েছিল..."
-                              : "e.g., Someone who always notices your laugh..."
+                              ? "যেমন: কফি খাইয়েছিল..."
+                              : "e.g., Always loves your laugh..."
                           }
-                          className="w-full px-3.5 py-2.5 bg-[#FCF9F2] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
                         />
-                      </div>
-                    ) : (
-                      <div>
-                        <label
-                          htmlFor="c-from"
-                          className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#564C44] mb-1.5"
-                        >
-                          {lang === "bn" ? "তোমার নাম (প্রেরক)" : "Your Name (From)"}
-                        </label>
+                      ) : (
                         <input
                           id="c-from"
                           type="text"
@@ -666,25 +674,23 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                           value={from}
                           onChange={(e) => setFrom(e.target.value)}
                           placeholder={
-                            lang === "bn"
-                              ? "যেমন: তানভীর, তোমার বন্ধু..."
-                              : "e.g., Tanvir, Your Friend..."
+                            lang === "bn" ? "যেমন: তানভীর..." : "e.g., Tanvir..."
                           }
-                          className="w-full px-3.5 py-2.5 bg-[#FCF9F2] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                          className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-[15px] text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
                         />
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
 
-                  {/* Optional Custom Envelope Heading */}
+                  {/* Row 3: Compact Optional Envelope Headline */}
                   <div>
                     <label
                       htmlFor="c-heading"
-                      className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2"
+                      className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-[#564C44] mb-1.5"
                     >
                       {lang === "bn"
-                        ? "খামের উপরের শিরোনাম (ঐচ্ছিক)"
-                        : "Custom Envelope Headline (Optional)"}
+                        ? "খামের শিরোনাম (ঐচ্ছিক)"
+                        : "Envelope Headline (Optional)"}
                     </label>
                     <input
                       id="c-heading"
@@ -697,43 +703,16 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                           ? "একটি ছোট চিঠি, শুধু তোমার জন্য।"
                           : "Something quiet, made just for you."
                       }
-                      className="w-full px-4 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                      className="w-full min-h-[42px] px-3.5 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
                     />
                   </div>
 
-                  {/* 1-tap curated starters */}
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-2.5">
-                      {lang === "bn" ? "তৈরি টেমপ্লেট" : "Quick Starters"}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {STARTER_TEMPLATES[mode][lang].map((tpl) => {
-                        const active = note.trim() === tpl.text.trim();
-                        return (
-                          <button
-                            key={tpl.id}
-                            type="button"
-                            onClick={() => setNote(tpl.text)}
-                            className={cn(
-                              "px-3.5 py-1.5 text-xs font-medium border transition-colors cursor-pointer",
-                              active
-                                ? "bg-[#8C3A45] text-[#FCF9F2] border-[#8C3A45]"
-                                : "bg-[#FBF9F4] text-[#564C44] border-[#D4C9B6] hover:border-[#8C3A45]/60",
-                            )}
-                          >
-                            {tpl.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Letter message */}
-                  <div>
-                    <div className="flex items-baseline justify-between mb-2">
+                  {/* Row 4: Quick Starters + Letter Prose */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label
                         htmlFor="c-note"
-                        className="block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44]"
+                        className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#564C44]"
                       >
                         {lang === "bn" ? "তোমার চিঠি *" : "Your Letter *"}
                       </label>
@@ -741,17 +720,682 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                         {note.length} / 800
                       </span>
                     </div>
+
+                    <div
+                      role="group"
+                      aria-label={lang === "bn" ? "চিঠির নমুনা" : "Quick letter starters"}
+                      className="grid grid-cols-3 gap-1 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
+                    >
+                      {STARTER_TEMPLATES[mode][lang].map((tpl) => {
+                        const active = note.trim() === tpl.text.trim();
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => {
+                              setNote(tpl.text);
+                              setFormError(null);
+                            }}
+                            aria-pressed={active}
+                            className={cn(
+                              "min-h-[38px] py-1.5 px-2 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer truncate",
+                              active
+                                ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
+                                : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
+                            )}
+                          >
+                            {tpl.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <textarea
+                      ref={noteInputRef}
                       id="c-note"
-                      rows={6}
+                      rows={4}
                       maxLength={800}
                       value={note}
                       onChange={(e) => {
                         setNote(e.target.value);
                         setFormError(null);
                       }}
-                      className="w-full px-4 py-3 bg-[#FBF9F4] border border-[#D4C9B6] font-serif text-[19px] leading-relaxed text-[#211D1A] focus:border-[#8C3A45] focus:outline-none resize-none"
+                      className="w-full px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] font-serif text-[18px] leading-relaxed text-[#211D1A] focus:border-[#8C3A45] focus:outline-none resize-none"
                     />
+                  </div>
+
+                  {/* Hidden Optional Extras (Hairline Accordions — 0 nested boxes when closed) */}
+                  <div className="border-t border-[#E5DEC9] divide-y divide-[#E5DEC9]">
+                    {/* Drawer 1: 4 Memory Photos */}
+                    <div>
+                      <button
+                        type="button"
+                        aria-expanded={openExtra.photos}
+                        onClick={() => toggleExtra("photos")}
+                        className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left cursor-pointer group"
+                      >
+                        <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#211D1A] group-hover:text-[#8C3A45] transition-colors min-w-0">
+                          <ImagePlus
+                            className="w-4 h-4 text-[#70645A] group-hover:text-[#8C3A45] shrink-0"
+                            strokeWidth={1.6}
+                          />
+                          <span className="truncate">
+                            {lang === "bn" ? "৪টি স্মৃতির ছবি" : "Memory Photos"}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 text-xs text-[#70645A] shrink-0 tabular-nums">
+                          <span>{photosSummary}</span>
+                          <ChevronDown
+                            className={cn(
+                              "w-4 h-4 transition-transform duration-200",
+                              openExtra.photos && "rotate-180 text-[#8C3A45]",
+                            )}
+                            strokeWidth={1.7}
+                          />
+                        </span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {openExtra.photos && (
+                          <motion.div
+                            key="extra-photos"
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            className="pb-5 pt-1 space-y-4"
+                          >
+                            {uploadError && (
+                              <p
+                                role="alert"
+                                className="text-xs text-[#732D37] bg-[#8C3A45]/8 border border-[#8C3A45]/30 px-3.5 py-2"
+                              >
+                                {uploadError}
+                              </p>
+                            )}
+
+                            {/* Segmented switcher for the 4 memory prints */}
+                            <div
+                              role="group"
+                              aria-label={lang === "bn" ? "স্মৃতির ছবি নির্বাচন" : "Select memory photo"}
+                              className="grid grid-cols-4 gap-1 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
+                            >
+                              {modeCards.map((card, idx) => {
+                                const selected = activePhotoIdx === idx;
+                                const hasCustom = Boolean(cardImages[idx]);
+                                const tabNum =
+                                  lang === "bn"
+                                    ? ["০১", "০২", "০৩", "০৪"][idx]
+                                    : `0${idx + 1}`;
+                                return (
+                                  <button
+                                    key={card.id}
+                                    type="button"
+                                    onClick={() => setActivePhotoIdx(idx)}
+                                    aria-pressed={selected}
+                                    className={cn(
+                                      "min-h-[38px] py-1.5 px-2 text-xs font-medium transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums",
+                                      selected
+                                        ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
+                                        : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
+                                    )}
+                                  >
+                                    <span>{tabNum}</span>
+                                    {hasCustom && (
+                                      <Check className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {(() => {
+                              const idx = activePhotoIdx;
+                              const c = modeCards[idx];
+                              const customImg = cardImages[idx];
+                              const isBusy = uploadingIndex === idx;
+                              return (
+                                <div className="flex flex-col sm:flex-row gap-4 pt-1">
+                                  <div className="sm:w-36 shrink-0 space-y-2">
+                                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE3D7] border border-[#D4C9B6]">
+                                      <img
+                                        src={customImg || c.image}
+                                        alt={c.alt}
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-full object-cover"
+                                      />
+                                      {customImg && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveImage(idx)}
+                                          aria-label={
+                                            lang === "bn"
+                                              ? "ছবি সরিয়ে ফেলো"
+                                              : "Remove uploaded photo"
+                                          }
+                                          className="absolute top-1 right-1 w-6 h-6 bg-[#211D1A]/85 text-[#FCF9F2] flex items-center justify-center hover:bg-[#8C3A45] transition-colors cursor-pointer"
+                                        >
+                                          <X className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <input
+                                      ref={(el) => {
+                                        fileInputRefs.current[idx] = el;
+                                      }}
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={(e) =>
+                                        handleImagePick(idx, e.target.files?.[0])
+                                      }
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => fileInputRefs.current[idx]?.click()}
+                                      className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-[#CFC2AC] bg-[#FCF9F2] text-[#211D1A] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                                    >
+                                      {isBusy ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      ) : (
+                                        <ImagePlus
+                                          className="w-3.5 h-3.5"
+                                          strokeWidth={1.7}
+                                        />
+                                      )}
+                                      <span>
+                                        {customImg
+                                          ? lang === "bn"
+                                            ? "ছবি বদলাও"
+                                            : "Change"
+                                          : lang === "bn"
+                                            ? "ছবি আপলোড"
+                                            : "Upload"}
+                                      </span>
+                                    </button>
+                                  </div>
+
+                                  <div className="flex-1 min-w-0 space-y-3">
+                                    <div>
+                                      <span className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1.5">
+                                        {lang === "bn" ? "দ্রুত শিরোনাম" : "Quick Title"}
+                                      </span>
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {MEMORY_PRESETS[lang].map((preset) => {
+                                          const isPicked =
+                                            cardTitles[idx].trim() === preset;
+                                          return (
+                                            <button
+                                              key={preset}
+                                              type="button"
+                                              onClick={() => {
+                                                const next = [...cardTitles];
+                                                next[idx] = preset;
+                                                setCardTitles(next);
+                                              }}
+                                              className={cn(
+                                                "px-2.5 py-1 text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap",
+                                                isPicked
+                                                  ? "bg-[#8C3A45] text-[#FCF9F2] border-[#8C3A45]"
+                                                  : "bg-[#FBF9F4] text-[#564C44] border-[#D4C9B6] hover:border-[#8C3A45]/60 hover:text-[#211D1A]",
+                                              )}
+                                            >
+                                              {preset}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                      <div>
+                                        <label
+                                          htmlFor={`c-card-title-${idx}`}
+                                          className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                        >
+                                          {lang === "bn" ? "শিরোনাম" : "Title"}
+                                        </label>
+                                        <input
+                                          id={`c-card-title-${idx}`}
+                                          type="text"
+                                          maxLength={60}
+                                          value={cardTitles[idx]}
+                                          onChange={(e) => {
+                                            const next = [...cardTitles];
+                                            next[idx] = e.target.value;
+                                            setCardTitles(next);
+                                          }}
+                                          placeholder={
+                                            lang === "bn" ? c.titleBn : c.titleEn
+                                          }
+                                          className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs font-medium text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                        />
+                                      </div>
+                                      <div>
+                                        <label
+                                          htmlFor={`c-card-caption-${idx}`}
+                                          className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                        >
+                                          {lang === "bn" ? "ছোট ক্যাপশন" : "Caption"}
+                                        </label>
+                                        <input
+                                          id={`c-card-caption-${idx}`}
+                                          type="text"
+                                          maxLength={140}
+                                          value={cardCaptions[idx]}
+                                          onChange={(e) => {
+                                            const next = [...cardCaptions];
+                                            next[idx] = e.target.value;
+                                            setCardCaptions(next);
+                                          }}
+                                          placeholder={
+                                            lang === "bn" ? c.captionBn : c.captionEn
+                                          }
+                                          className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label
+                                        htmlFor={`c-card-back-${idx}`}
+                                        className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                      >
+                                        {lang === "bn"
+                                          ? "কার্ডের পিছনের নোট"
+                                          : "Back-of-Card Note"}
+                                      </label>
+                                      <input
+                                        id={`c-card-back-${idx}`}
+                                        type="text"
+                                        maxLength={220}
+                                        value={cardBackNotes[idx]}
+                                        onChange={(e) => {
+                                          const next = [...cardBackNotes];
+                                          next[idx] = e.target.value;
+                                          setCardBackNotes(next);
+                                        }}
+                                        placeholder={
+                                          lang === "bn" ? c.backNoteBn : c.backNoteEn
+                                        }
+                                        className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Drawer 2: Reply Choice Options */}
+                    <div>
+                      <button
+                        type="button"
+                        aria-expanded={openExtra.choices}
+                        onClick={() => toggleExtra("choices")}
+                        className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left cursor-pointer group"
+                      >
+                        <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#211D1A] group-hover:text-[#8C3A45] transition-colors min-w-0">
+                          <MessageCircle
+                            className="w-4 h-4 text-[#70645A] group-hover:text-[#8C3A45] shrink-0"
+                            strokeWidth={1.6}
+                          />
+                          <span className="truncate">
+                            {lang === "bn" ? "উত্তরের অপশন" : "Reply Options"}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 text-xs text-[#70645A] shrink-0">
+                          <span>{choicesSummary}</span>
+                          <ChevronDown
+                            className={cn(
+                              "w-4 h-4 transition-transform duration-200",
+                              openExtra.choices && "rotate-180 text-[#8C3A45]",
+                            )}
+                            strokeWidth={1.7}
+                          />
+                        </span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {openExtra.choices && (
+                          <motion.div
+                            key="extra-choices"
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            className="pb-5 pt-1 space-y-4"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-xs text-[#564C44]">
+                                {lang === "bn"
+                                  ? "প্রাপককে ৩টি অপশন দেখাবে"
+                                  : "Show 3 pickable choices before replying"}
+                              </span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={ask}
+                                onClick={() => setAsk((prev) => !prev)}
+                                className={cn(
+                                  "relative w-11 h-6 shrink-0 border transition-colors cursor-pointer",
+                                  ask
+                                    ? "bg-[#8C3A45] border-[#8C3A45]"
+                                    : "bg-[#E7DEC9] border-[#CFC3AF]",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "block w-4 h-4 bg-[#FCF9F2] transition-transform duration-200 absolute top-[3px]",
+                                    ask ? "translate-x-[21px]" : "translate-x-[3px]",
+                                  )}
+                                />
+                              </button>
+                            </div>
+
+                            {ask && (
+                              <div className="space-y-4">
+                                {/* Segmented switcher for the 3 pickable options */}
+                                <div
+                                  role="group"
+                                  aria-label={
+                                    lang === "bn"
+                                      ? "উত্তরের অপশন নির্বাচন"
+                                      : "Select reply option"
+                                  }
+                                  className="grid grid-cols-3 gap-1 p-1 bg-[#EFE9DE] border border-[#DDD5C7]"
+                                >
+                                  {customChoices.map((opt, idx) => {
+                                    const selected = activeChoiceIdx === idx;
+                                    const tabText =
+                                      opt.tabLabel.trim() ||
+                                      opt.title.trim() ||
+                                      (lang === "bn"
+                                        ? `অপশন ০${idx + 1}`
+                                        : `Option 0${idx + 1}`);
+                                    return (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setActiveChoiceIdx(idx)}
+                                        aria-pressed={selected}
+                                        className={cn(
+                                          "min-h-[40px] py-2 px-2 text-xs font-medium transition-colors cursor-pointer truncate",
+                                          selected
+                                            ? "bg-[#FCF9F2] text-[#8C3A45] shadow-xs border border-[#DDD5C7]"
+                                            : "text-[#564C44] hover:text-[#211D1A] border border-transparent",
+                                        )}
+                                      >
+                                        {tabText}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {(() => {
+                                  const idx = activeChoiceIdx;
+                                  const choice = customChoices[idx];
+                                  if (!choice) return null;
+                                  return (
+                                    <div className="space-y-3 pt-1">
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                          <label
+                                            htmlFor={`c-choice-title-${idx}`}
+                                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                          >
+                                            {lang === "bn" ? "শিরোনাম" : "Title"}
+                                          </label>
+                                          <input
+                                            id={`c-choice-title-${idx}`}
+                                            type="text"
+                                            maxLength={60}
+                                            value={choice.title}
+                                            onChange={(e) =>
+                                              updateChoiceField(
+                                                idx,
+                                                "title",
+                                                e.target.value,
+                                              )
+                                            }
+                                            placeholder={
+                                              lang === "bn"
+                                                ? "যেমন: এক কাপ কফি"
+                                                : "e.g., A Proper Coffee"
+                                            }
+                                            className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs font-medium text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                          />
+                                        </div>
+
+                                        <div>
+                                          <label
+                                            htmlFor={`c-choice-subtitle-${idx}`}
+                                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                          >
+                                            {lang === "bn" ? "সাবটাইটেল" : "Subtitle"}
+                                          </label>
+                                          <input
+                                            id={`c-choice-subtitle-${idx}`}
+                                            type="text"
+                                            maxLength={80}
+                                            value={choice.subtitle}
+                                            onChange={(e) =>
+                                              updateChoiceField(
+                                                idx,
+                                                "subtitle",
+                                                e.target.value,
+                                              )
+                                            }
+                                            placeholder={
+                                              lang === "bn"
+                                                ? "যেমন: শান্ত টেবিল · সহজ আড্ডা"
+                                                : "e.g., Quiet table · Easy pace"
+                                            }
+                                            className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <div>
+                                        <label
+                                          htmlFor={`c-choice-tab-${idx}`}
+                                          className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                        >
+                                          {lang === "bn"
+                                            ? "সংক্ষিপ্ত ট্যাব নাম (রিপ্লাই পেজে)"
+                                            : "Short Tab Label (Reply Page)"}
+                                        </label>
+                                        <input
+                                          id={`c-choice-tab-${idx}`}
+                                          type="text"
+                                          maxLength={30}
+                                          value={choice.tabLabel}
+                                          onChange={(e) =>
+                                            updateChoiceField(
+                                              idx,
+                                              "tabLabel",
+                                              e.target.value,
+                                            )
+                                          }
+                                          placeholder={
+                                            lang === "bn"
+                                              ? "যেমন: কফি"
+                                              : "e.g., Coffee"
+                                          }
+                                          className="w-full min-h-[40px] px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label
+                                          htmlFor={`c-choice-desc-${idx}`}
+                                          className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
+                                        >
+                                          {lang === "bn" ? "বর্ণনা" : "Description"}
+                                        </label>
+                                        <textarea
+                                          id={`c-choice-desc-${idx}`}
+                                          rows={2}
+                                          maxLength={220}
+                                          value={choice.description}
+                                          onChange={(e) =>
+                                            updateChoiceField(
+                                              idx,
+                                              "description",
+                                              e.target.value,
+                                            )
+                                          }
+                                          placeholder={
+                                            lang === "bn"
+                                              ? "অপশনটি সম্পর্কে ছোট বর্ণনা"
+                                              : "A short line describing this option"
+                                          }
+                                          className="w-full px-3 py-2 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none resize-none"
+                                        />
+                                      </div>
+                                      <p className="text-xs text-[#70645A] pt-1">
+                                        {choice.id === "note"
+                                          ? lang === "bn"
+                                            ? "এই অপশনে প্রাপক শুধু বার্তা পাঠাবে (দিন, সময় বা জায়গা দেখাবে না)।"
+                                            : "Message-only reply (no day, time, or place fields)."
+                                          : lang === "bn"
+                                            ? "এই অপশন বেছে নিলে প্রাপক দিন, সময় ও জায়গাও জানাতে পারবে।"
+                                            : "Recipient can also submit day, time & place for this option."}
+                                      </p>
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Drawer 3: Custom Song Upload (Recipient Only) */}
+                    <div>
+                      <button
+                        type="button"
+                        aria-expanded={openExtra.audio}
+                        onClick={() => toggleExtra("audio")}
+                        className="w-full min-h-[50px] py-3 flex items-center justify-between gap-3 text-left cursor-pointer group"
+                      >
+                        <span className="inline-flex items-center gap-2.5 text-sm font-medium text-[#211D1A] group-hover:text-[#8C3A45] transition-colors min-w-0">
+                          <Music
+                            className="w-4 h-4 text-[#70645A] group-hover:text-[#8C3A45] shrink-0"
+                            strokeWidth={1.6}
+                          />
+                          <span className="truncate">
+                            {lang === "bn" ? "ব্যাকগ্রাউন্ড গান" : "Background Song"}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-2 text-xs text-[#70645A] min-w-0 max-w-[48%]">
+                          <span className="truncate">{audioSummary}</span>
+                          <ChevronDown
+                            className={cn(
+                              "w-4 h-4 shrink-0 transition-transform duration-200",
+                              openExtra.audio && "rotate-180 text-[#8C3A45]",
+                            )}
+                            strokeWidth={1.7}
+                          />
+                        </span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {openExtra.audio && (
+                          <motion.div
+                            key="extra-audio"
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            className="pb-5 pt-1 space-y-3"
+                          >
+                            <input
+                              ref={audioInputRef}
+                              type="file"
+                              accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm,.mp3,.m4a,.wav,.ogg,.webm"
+                              className="hidden"
+                              onChange={(e) => void handleAudioPick(e.target.files?.[0])}
+                            />
+
+                            {!uploadedAudio ? (
+                              <button
+                                type="button"
+                                disabled={audioProcessing}
+                                onClick={() => audioInputRef.current?.click()}
+                                className="w-full min-h-[56px] flex items-center justify-center gap-2.5 px-4 py-4 border border-dashed border-[#C7B8A0] bg-[#FBF9F4] text-sm text-[#564C44] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60"
+                              >
+                                {audioProcessing ? (
+                                  <Loader2 className="w-4 h-4 animate-spin text-[#8C3A45]" />
+                                ) : (
+                                  <Music className="w-4 h-4" strokeWidth={1.6} />
+                                )}
+                                <span>
+                                  {audioProcessing
+                                    ? lang === "bn"
+                                      ? "গানটি প্রস্তুত হচ্ছে..."
+                                      : "Preparing clip..."
+                                    : lang === "bn"
+                                      ? "MP3 আপলোড করো (সর্বোচ্চ ১.৫ MB)"
+                                      : "Upload MP3 clip (max 1.5 MB)"}
+                                </span>
+                              </button>
+                            ) : (
+                              <div className="space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-[#211D1A] truncate">
+                                      {uploadedAudio.name}
+                                    </p>
+                                    <p className="text-[11px] text-[#70645A] tabular-nums">
+                                      {formatAudioSize(uploadedAudio.sizeBytes)}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => audioInputRef.current?.click()}
+                                      className="px-3 py-1.5 min-h-[34px] text-xs font-medium border border-[#CFC2AC] bg-[#FCF9F2] text-[#211D1A] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      {lang === "bn" ? "বদলাও" : "Change"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleRemoveAudio}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] text-xs font-medium border border-[#8C3A45]/40 text-[#8C3A45] bg-[#FCF9F2] hover:bg-[#8C3A45]/8 transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                      <span>{lang === "bn" ? "সরাও" : "Remove"}</span>
+                                    </button>
+                                  </div>
+                                </div>
+                                <audio
+                                  controls
+                                  preload="metadata"
+                                  src={uploadedAudio.previewDataUrl}
+                                  className="w-full h-9"
+                                />
+                              </div>
+                            )}
+
+                            {audioError && (
+                              <p
+                                role="alert"
+                                className="text-xs text-[#732D37] bg-[#8C3A45]/8 border border-[#8C3A45]/30 px-3.5 py-2"
+                              >
+                                {audioError}
+                              </p>
+                            )}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   </div>
 
                   {formError && (
@@ -772,577 +1416,59 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     </p>
                   )}
 
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5DEC9]">
+                  {/* Single Unmistakable Primary CTA */}
+                  <div className="pt-2 flex items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={onBackHome}
-                      className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px]"
+                      className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px] whitespace-nowrap shrink-0"
                     >
                       <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
                       <span>{copy.back}</span>
                     </button>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void handleSealAndSave()}
-                        className="inline-flex items-center gap-2 px-5 py-3 border border-[#8C3A45]/45 bg-[#FCF9F2] text-[#8C3A45] text-sm font-medium hover:bg-[#8C3A45]/8 transition-colors cursor-pointer min-h-[46px] disabled:opacity-60"
-                      >
-                        {saving ? (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleSealAndSave()}
+                      className="group inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer min-h-[48px] disabled:opacity-65 shadow-[0_12px_26px_-12px_rgba(140,58,69,0.55)] whitespace-nowrap shrink-0"
+                    >
+                      {saving ? (
+                        <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : null}
-                        <span>{lang === "bn" ? "সরাসরি লিংক বানাও" : "Create Link Now"}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (validateLetterStep()) {
-                            setStep(1);
-                            window.scrollTo({ top: 0, behavior: "smooth" });
-                          }
-                        }}
-                        className="group inline-flex items-center gap-2 px-6 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer min-h-[46px]"
-                      >
-                        <span>
-                          {lang === "bn" ? "ছবি ও গান যোগ করো" : "Add Photos & Song"}
-                        </span>
-                        <ArrowRight
-                          className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                          strokeWidth={1.7}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* STEP 2: Optional Photos, Choices & MP3 Song */}
-          {step === 1 && (
-            <motion.div
-              key="c-step-1"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-3xl mx-auto space-y-7"
-            >
-              <div className="text-center max-w-xl mx-auto">
-                <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A]">
-                  {lang === "bn" ? "ছবি, অপশন ও গান (ঐচ্ছিক)" : "Photos, options & song (optional)"}
-                </h1>
-              </div>
-
-              {/* 4 Keepsake Prints Editor */}
-              <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#E5DEC9]">
-                  <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
-                    {lang === "bn"
-                      ? "৪টি স্মৃতির ছবি"
-                      : "Four Memory Photos"}
-                  </h2>
-                  <span className="text-xs text-[#70645A] tabular-nums">
-                    {uploadedCount} / 4{" "}
-                    {lang === "bn" ? "টি ছবি আপলোড হয়েছে" : "custom photos added"}
-                  </span>
-                </div>
-
-                {uploadError && (
-                  <p
-                    role="alert"
-                    className="text-xs text-[#732D37] bg-[#8C3A45]/8 border border-[#8C3A45]/30 px-3.5 py-2.5"
-                  >
-                    {uploadError}
-                  </p>
-                )}
-
-                <div className="space-y-4">
-                  {modeCards.map((c, idx) => {
-                    const customImg = cardImages[idx];
-                    const isBusy = uploadingIndex === idx;
-                    return (
-                      <div
-                        key={c.id}
-                        className="flex flex-col sm:flex-row gap-4 p-4 bg-[#FBF9F4] border border-[#DFD5C3]"
-                      >
-                        <div className="sm:w-36 shrink-0 space-y-2">
-                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EAE3D7] border border-[#D4C9B6]">
-                            <img
-                              src={customImg || c.image}
-                              alt={c.alt}
-                              className="w-full h-full object-cover"
-                            />
-                            {customImg && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveImage(idx)}
-                                aria-label={
-                                  lang === "bn" ? "ছবি সরিয়ে ফেলো" : "Remove uploaded photo"
-                                }
-                                className="absolute top-1 right-1 w-6 h-6 bg-[#211D1A]/85 text-[#FCF9F2] flex items-center justify-center hover:bg-[#8C3A45] transition-colors cursor-pointer"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-
-                          <input
-                            ref={(el) => {
-                              fileInputRefs.current[idx] = el;
-                            }}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => handleImagePick(idx, e.target.files?.[0])}
+                          <span>
+                            {lang === "bn" ? "তৈরি হচ্ছে..." : "Creating..."}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {lang === "bn" ? "লিংক তৈরি করো" : "Create Link"}
+                          </span>
+                          <ArrowRight
+                            className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                            strokeWidth={1.7}
                           />
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => fileInputRefs.current[idx]?.click()}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border border-[#CFC2AC] bg-[#FCF9F2] text-[#211D1A] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.7} />
-                            )}
-                            <span>
-                              {customImg
-                                ? lang === "bn"
-                                  ? "ছবি বদলাও"
-                                  : "Change"
-                                : lang === "bn"
-                                  ? "ছবি আপলোড"
-                                  : "Upload"}
-                            </span>
-                          </button>
-                        </div>
-
-                        <div className="flex-1 min-w-0 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#70645A] tabular-nums">
-                              {lang === "bn" ? "স্মৃতি কার্ড" : "Memory Print"} {c.number}
-                            </p>
-                            <span className="text-[11px] text-[#8C7F73]">
-                              {lang === "bn" ? "ঐচ্ছিক — ফাঁকা রাখলে ডিফল্ট দেখাবে" : "Optional — blanks use default"}
-                            </span>
-                          </div>
-
-                          {/* 1-tap Memory Title Presets */}
-                          <div className="space-y-1.5">
-                            <span className="block text-[11px] font-medium text-[#564C44]">
-                              {lang === "bn" ? "দ্রুত শিরোনাম বেছে নাও:" : "Quick memory labels:"}
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {MEMORY_PRESETS[lang].map((preset) => {
-                                const isPicked = cardTitles[idx].trim() === preset;
-                                return (
-                                  <button
-                                    key={preset}
-                                    type="button"
-                                    onClick={() => {
-                                      const next = [...cardTitles];
-                                      next[idx] = preset;
-                                      setCardTitles(next);
-                                    }}
-                                    className={cn(
-                                      "px-2.5 py-1 text-[11px] font-medium border transition-colors cursor-pointer",
-                                      isPicked
-                                        ? "bg-[#8C3A45] text-[#FCF9F2] border-[#8C3A45]"
-                                        : "bg-[#FCF9F2] text-[#564C44] border-[#D4C9B6] hover:border-[#8C3A45]/60 hover:text-[#211D1A]",
-                                    )}
-                                  >
-                                    {preset}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor={`c-card-title-${idx}`}
-                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
-                            >
-                              {lang === "bn"
-                                ? "ছবির শিরোনাম (যেমন: প্রথম দেখা)"
-                                : "Memory Title (e.g. First Meeting)"}
-                            </label>
-                            <input
-                              id={`c-card-title-${idx}`}
-                              type="text"
-                              maxLength={60}
-                              value={cardTitles[idx]}
-                              onChange={(e) => {
-                                const next = [...cardTitles];
-                                next[idx] = e.target.value;
-                                setCardTitles(next);
-                              }}
-                              placeholder={lang === "bn" ? c.titleBn : c.titleEn}
-                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
-                            />
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor={`c-card-caption-${idx}`}
-                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
-                            >
-                              {lang === "bn"
-                                ? "ছবির নিচের ছোট ক্যাপশন"
-                                : "Short Front Caption"}
-                            </label>
-                            <input
-                              id={`c-card-caption-${idx}`}
-                              type="text"
-                              maxLength={140}
-                              value={cardCaptions[idx]}
-                              onChange={(e) => {
-                                const next = [...cardCaptions];
-                                next[idx] = e.target.value;
-                                setCardCaptions(next);
-                              }}
-                              placeholder={lang === "bn" ? c.captionBn : c.captionEn}
-                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none"
-                            />
-                          </div>
-
-                          <div>
-                            <label
-                              htmlFor={`c-card-back-${idx}`}
-                              className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-[#564C44] mb-1"
-                            >
-                              {lang === "bn"
-                                ? "কার্ড উল্টালে যে গোপন নোট দেখাবে"
-                                : "Back-of-Card Secret Note"}
-                            </label>
-                            <textarea
-                              id={`c-card-back-${idx}`}
-                              rows={2}
-                              maxLength={220}
-                              value={cardBackNotes[idx]}
-                              onChange={(e) => {
-                                const next = [...cardBackNotes];
-                                next[idx] = e.target.value;
-                                setCardBackNotes(next);
-                              }}
-                              placeholder={
-                                lang === "bn"
-                                  ? c.backNoteBn
-                                  : c.backNoteEn
-                              }
-                              className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] placeholder:text-[#9A9087] focus:border-[#8C3A45] focus:outline-none resize-none"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Chapter 04 Custom Choice Options Editor */}
-              <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
-                      {lang === "bn"
-                        ? "পছন্দের ৩টি অপশন"
-                        : "Choice Options"}
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={ask}
-                    onClick={() => setAsk((prev) => !prev)}
-                    className={cn(
-                      "relative w-12 h-7 shrink-0 border transition-colors cursor-pointer",
-                      ask
-                        ? "bg-[#8C3A45] border-[#8C3A45]"
-                        : "bg-[#E7DEC9] border-[#CFC3AF]",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "block w-5 h-5 bg-[#FCF9F2] transition-transform duration-200 absolute top-[3px]",
-                        ask ? "translate-x-[23px]" : "translate-x-[3px]",
+                        </>
                       )}
-                    />
-                  </button>
-                </div>
-
-                {ask && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#E5DEC9]">
-                    {customChoices.map((choice, idx) => (
-                      <div
-                        key={choice.id}
-                        className="p-4 bg-[#FBF9F4] border border-[#DFD5C3] space-y-3"
-                      >
-                        <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#70645A] tabular-nums">
-                          {lang === "bn" ? `অপশন ০${idx + 1}` : `Option 0${idx + 1}`}
-                        </p>
-
-                        <div>
-                          <label
-                            htmlFor={`c-choice-title-${idx}`}
-                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
-                          >
-                            {lang === "bn" ? "অপশনের নাম" : "Option Title"}
-                          </label>
-                          <input
-                            id={`c-choice-title-${idx}`}
-                            type="text"
-                            maxLength={60}
-                            value={choice.title}
-                            onChange={(e) =>
-                              updateChoiceField(idx, "title", e.target.value)
-                            }
-                            placeholder={lang === "bn" ? "শিরোনাম" : "Title"}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-sm font-medium text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor={`c-choice-subtitle-${idx}`}
-                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
-                          >
-                            {lang === "bn" ? "ছোট সাবটাইটেল" : "Short Subtitle"}
-                          </label>
-                          <input
-                            id={`c-choice-subtitle-${idx}`}
-                            type="text"
-                            maxLength={80}
-                            value={choice.subtitle}
-                            onChange={(e) =>
-                              updateChoiceField(idx, "subtitle", e.target.value)
-                            }
-                            placeholder={lang === "bn" ? "ছোট সাবটাইটেল" : "Subtitle"}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor={`c-choice-tab-${idx}`}
-                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
-                          >
-                            {lang === "bn"
-                              ? "সংক্ষিপ্ত ট্যাব নাম (রিপ্লাই পেজে)"
-                              : "Short Tab Label (Reply Page)"}
-                          </label>
-                          <input
-                            id={`c-choice-tab-${idx}`}
-                            type="text"
-                            maxLength={30}
-                            value={choice.tabLabel}
-                            onChange={(e) =>
-                              updateChoiceField(idx, "tabLabel", e.target.value)
-                            }
-                            placeholder={lang === "bn" ? "সংক্ষিপ্ত ট্যাব" : "Short tab"}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor={`c-choice-desc-${idx}`}
-                            className="block text-[11px] font-semibold tracking-[0.08em] uppercase text-[#564C44] mb-1"
-                          >
-                            {lang === "bn" ? "বিস্তারিত বর্ণনা" : "Option Description"}
-                          </label>
-                          <textarea
-                            id={`c-choice-desc-${idx}`}
-                            rows={2}
-                            maxLength={220}
-                            value={choice.description}
-                            onChange={(e) =>
-                              updateChoiceField(idx, "description", e.target.value)
-                            }
-                            placeholder={lang === "bn" ? "বিস্তারিত বর্ণনা" : "Description"}
-                            className="w-full px-3 py-2 bg-[#FCF9F2] border border-[#D4C9B6] text-xs text-[#211D1A] focus:border-[#8C3A45] focus:outline-none resize-none"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Favorite Song Upload (Recipient Only) */}
-              <div className="cotton-sheet border border-[#D5C9B6] p-6 sm:p-8 space-y-4">
-                <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#E5DEC9]">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <Music className="w-5 h-5 text-[#8C3A45] shrink-0 mt-0.5" strokeWidth={1.6} />
-                    <div className="min-w-0">
-                      <h2 className="font-serif text-2xl font-medium text-[#211D1A]">
-                        {lang === "bn"
-                          ? "প্রিয় গান বা ব্যাকগ্রাউন্ড মিউজিক (ঐচ্ছিক)"
-                          : "Favorite Song for Recipient (Optional)"}
-                      </h2>
-                      <p className="text-xs text-[#70645A] mt-1">
-                        {lang === "bn"
-                          ? "শুধু প্রাপক শুনবে · সর্বোচ্চ ১.৫ MB (MP3/M4A/WAV)"
-                          : "Plays for recipient only · Max 1.5 MB (MP3/M4A/WAV)"}
-                      </p>
-                    </div>
+                    </button>
                   </div>
                 </div>
-
-                <input
-                  ref={audioInputRef}
-                  type="file"
-                  accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm,.mp3,.m4a,.wav,.ogg,.webm"
-                  className="hidden"
-                  onChange={(e) => void handleAudioPick(e.target.files?.[0])}
-                />
-
-                {!uploadedAudio ? (
-                  <button
-                    type="button"
-                    disabled={audioProcessing}
-                    onClick={() => audioInputRef.current?.click()}
-                    className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 px-5 py-6 border border-dashed border-[#C7B8A0] bg-[#FBF9F4] text-[#564C44] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60"
-                  >
-                    {audioProcessing ? (
-                      <Loader2 className="w-5 h-5 animate-spin text-[#8C3A45]" />
-                    ) : (
-                      <Music className="w-5 h-5" strokeWidth={1.6} />
-                    )}
-                    <div className="text-center sm:text-left">
-                      <span className="block text-sm font-medium text-[#211D1A]">
-                        {audioProcessing
-                          ? lang === "bn"
-                            ? "গানটি প্রস্তুত হচ্ছে..."
-                            : "Preparing song clip..."
-                          : lang === "bn"
-                            ? "প্রিয় গান (MP3) আপলোড করো"
-                            : "Upload a short MP3 clip"}
-                      </span>
-                      <span className="block text-[11px] text-[#70645A] mt-0.5">
-                        {lang === "bn"
-                          ? "ফাঁকা রাখলে প্রাপকের জন্য শান্ত পিয়ানো মিউজিক বাজবে"
-                          : "Leave empty to use the default gentle piano track"}
-                      </span>
-                    </div>
-                  </button>
-                ) : (
-                  <div className="p-4 bg-[#FBF9F4] border border-[#DFD5C3] space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#211D1A] truncate">
-                          {uploadedAudio.name}
-                        </p>
-                        <p className="text-[11px] text-[#70645A] tabular-nums">
-                          {formatAudioSize(uploadedAudio.sizeBytes)} ·{" "}
-                          {lang === "bn"
-                            ? "প্রাপকের চিঠির সাথে সংযুক্ত হয়েছে"
-                            : "Attached for recipient"}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => audioInputRef.current?.click()}
-                          className="px-3 py-1.5 text-xs font-medium border border-[#CFC2AC] bg-[#FCF9F2] text-[#211D1A] hover:border-[#8C3A45] hover:text-[#8C3A45] transition-colors cursor-pointer"
-                        >
-                          {lang === "bn" ? "বদলাও" : "Change"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRemoveAudio}
-                          aria-label={lang === "bn" ? "গান সরিয়ে ফেলো" : "Remove song"}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#8C3A45]/40 text-[#8C3A45] bg-[#FCF9F2] hover:bg-[#8C3A45]/8 transition-colors cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>{lang === "bn" ? "সরাও" : "Remove"}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <audio
-                      controls
-                      preload="metadata"
-                      src={uploadedAudio.previewDataUrl}
-                      className="w-full h-9"
-                    />
-                  </div>
-                )}
-
-                {audioError && (
-                  <p
-                    role="alert"
-                    className="text-xs text-[#732D37] bg-[#8C3A45]/8 border border-[#8C3A45]/30 px-3.5 py-2.5"
-                  >
-                    {audioError}
-                  </p>
-                )}
-              </div>
-
-              {saveError && (
-                <p
-                  role="alert"
-                  className="px-4 py-3 border border-[#8C3A45]/35 bg-[#8C3A45]/8 text-sm text-[#732D37]"
-                >
-                  {saveError}
-                </p>
-              )}
-
-              <div className="pt-4 border-t border-[#DFD5C3] flex flex-wrap items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => setStep(0)}
-                  className="inline-flex items-center gap-2 py-2.5 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer min-h-[44px]"
-                >
-                  <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
-                  <span>{copy.back}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void handleSealAndSave()}
-                  className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer disabled:opacity-70 min-h-[48px] shadow-[0_12px_26px_-12px_rgba(140,58,69,0.55)]"
-                >
-                  {saving ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>
-                        {lang === "bn"
-                          ? "ছবি ও চিঠি সেভ হচ্ছে..."
-                          : "Saving note & photos..."}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {lang === "bn"
-                          ? "সিল করো ও ২টি লিংক বানাও"
-                          : "Seal & Create Both Links"}
-                      </span>
-                      <ArrowRight className="w-4 h-4" strokeWidth={1.7} />
-                    </>
-                  )}
-                </button>
               </div>
             </motion.div>
           )}
 
-          {/* STEP 3: Dual-Link Share Kit */}
-          {step === 2 && savedResult && (
+          {/* SHARE READY VIEW */}
+          {creatorView === "share" && savedResult && (
             <motion.div
-              key="c-step-2"
+              key="c-share"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="text-center max-w-xl mx-auto mb-9">
-                <h1 className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A]">
+              <div className="text-center max-w-xl mx-auto mb-8">
+                <h1 className="font-serif text-3xl sm:text-5xl font-medium text-[#211D1A] text-balance">
                   {copy.creatorHeading3}
                 </h1>
               </div>
@@ -1357,10 +1483,30 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                       preserveAspectRatio="none"
                       className="absolute inset-0 w-full h-full pointer-events-none"
                     >
-                      <polygon points="0,0 230,168 0,302" fill="#EAE1D1" stroke="#D4C9B6" strokeWidth="1" />
-                      <polygon points="460,0 230,168 460,302" fill="#E6DCCB" stroke="#D4C9B6" strokeWidth="1" />
-                      <polygon points="0,302 230,148 460,302" fill="#F2EBDE" stroke="#CFC3AE" strokeWidth="1" />
-                      <polygon points="0,0 460,0 230,170" fill="#F4EEE3" stroke="#CFC3AE" strokeWidth="1" />
+                      <polygon
+                        points="0,0 230,168 0,302"
+                        fill="#EAE1D1"
+                        stroke="#D4C9B6"
+                        strokeWidth="1"
+                      />
+                      <polygon
+                        points="460,0 230,168 460,302"
+                        fill="#E6DCCB"
+                        stroke="#D4C9B6"
+                        strokeWidth="1"
+                      />
+                      <polygon
+                        points="0,302 230,148 460,302"
+                        fill="#F2EBDE"
+                        stroke="#CFC3AE"
+                        strokeWidth="1"
+                      />
+                      <polygon
+                        points="0,0 460,0 230,170"
+                        fill="#F4EEE3"
+                        stroke="#CFC3AE"
+                        strokeWidth="1"
+                      />
                     </svg>
                     <div className="absolute top-3 right-4 postage-frame w-9 h-11 overflow-hidden rotate-[2deg]">
                       <img
@@ -1392,7 +1538,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => onPreviewNote(savedResult.payload)}
-                    className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#8C3A45] hover:underline cursor-pointer"
+                    className="mt-5 inline-flex items-center gap-2 min-h-[44px] text-sm font-medium text-[#8C3A45] hover:underline cursor-pointer whitespace-nowrap"
                   >
                     <Eye className="w-4 h-4" strokeWidth={1.6} />
                     <span>
@@ -1404,36 +1550,37 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 </div>
 
                 {/* Dual-Link Toolkit */}
-                <div className="lg:col-span-7 space-y-6">
-                  {/* Link 1: Share with Person B */}
-                  <div className="relative cotton-sheet border border-[#D5C9B6] p-6 sm:p-7 space-y-5">
+                <div className="lg:col-span-7 space-y-5">
+                  <div className="relative cotton-sheet border border-[#D5C9B6] p-5 sm:p-7 space-y-4">
                     <div
                       aria-hidden="true"
                       className="washi-tape washi-sage absolute -top-3 right-8 w-20 h-5 rotate-[5deg]"
                     />
 
                     <div>
-                      <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#564C44] mb-1">
-                        {lang === "bn"
-                          ? "লিংক ১ · প্রাপকের জন্য (Person B)"
-                          : "Link 1 · Send to Person B"}
+                      <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#564C44] mb-2">
+                        {lang === "bn" ? "প্রাপকের লিংক" : "Share Link"}
                       </p>
-                      <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           readOnly
                           value={savedResult.shareUrl}
                           onFocus={(e) => e.currentTarget.select()}
-                          className="min-w-0 flex-1 px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#564C44] truncate"
+                          className="min-w-0 flex-1 min-h-[44px] px-3.5 py-2.5 bg-[#FBF9F4] border border-[#D4C9B6] text-xs text-[#564C44] truncate"
                         />
                         <button
                           type="button"
                           onClick={() =>
                             void handleCopy(savedResult.shareUrl, setCopiedShare)
                           }
-                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer shrink-0 min-h-[42px]"
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer shrink-0 min-h-[44px] whitespace-nowrap"
                         >
-                          {copiedShare ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          {copiedShare ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
                           <span>
                             {copiedShare
                               ? copy.copied
@@ -1449,17 +1596,19 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleNativeShare()}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer min-h-[44px]"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer min-h-[44px] whitespace-nowrap"
                       >
                         <Share2 className="w-4 h-4" strokeWidth={1.6} />
-                        <span>{lang === "bn" ? "মোবাইলে শেয়ার" : "Share via Device"}</span>
+                        <span>
+                          {lang === "bn" ? "মোবাইলে শেয়ার" : "Share via Device"}
+                        </span>
                       </button>
 
                       <button
                         type="button"
                         disabled={storyLoading}
                         onClick={() => void handleDownloadStory()}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer disabled:opacity-60 min-h-[44px] whitespace-nowrap"
                       >
                         {storySaved ? (
                           <Check className="w-4 h-4 text-[#8C3A45]" />
@@ -1476,8 +1625,8 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                                 ? "সেভ হয়েছে"
                                 : "Story Saved"
                               : lang === "bn"
-                                ? "স্টোরি টিজার PNG"
-                                : "9:16 Story PNG"}
+                                ? "স্টোরি PNG"
+                                : "Story PNG"}
                         </span>
                       </button>
 
@@ -1485,7 +1634,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                         href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors min-h-[44px]"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors min-h-[44px] whitespace-nowrap"
                       >
                         <MessageCircle className="w-4 h-4" strokeWidth={1.6} />
                         <span>WhatsApp</span>
@@ -1494,9 +1643,9 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          void handleCopy(messengerCopyText, setCopiedMessenger)
+                          void handleCopy(shareMessage, setCopiedMessenger)
                         }
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer min-h-[44px]"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#CFC2AC] bg-[#FBF9F4] text-sm font-medium text-[#211D1A] hover:border-[#8C3A45]/60 hover:text-[#8C3A45] transition-colors cursor-pointer min-h-[44px] whitespace-nowrap"
                       >
                         {copiedMessenger ? (
                           <Check className="w-4 h-4 text-[#8C3A45]" strokeWidth={1.8} />
@@ -1506,11 +1655,11 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                         <span>
                           {copiedMessenger
                             ? lang === "bn"
-                              ? "কপি হয়েছে — পেস্ট করো"
-                              : "Copied for Messenger"
+                              ? "কপি হয়েছে"
+                              : "Copied"
                             : lang === "bn"
-                              ? "মেসেঞ্জার মেসেজ কপি"
-                              : "Copy for Messenger"}
+                              ? "মেসেঞ্জার মেসেজ"
+                              : "Messenger Text"}
                         </span>
                       </button>
                     </div>
@@ -1524,14 +1673,17 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     )}
                   </div>
 
-                  {/* Link 2: Secret Inbox Link (Person A Only!) */}
-                  <div className="cotton-sheet border border-[#8C3A45]/45 p-6 sm:p-7 space-y-4">
+                  {/* Private Inbox Link */}
+                  <div className="cotton-sheet border border-[#8C3A45]/45 p-5 sm:p-7 space-y-4">
                     <div className="flex items-start gap-2.5">
-                      <Lock className="w-4 h-4 text-[#8C3A45] shrink-0 mt-0.5" strokeWidth={1.7} />
+                      <Lock
+                        className="w-4 h-4 text-[#8C3A45] shrink-0 mt-0.5"
+                        strokeWidth={1.7}
+                      />
                       <div>
-                        <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#8C3A45]">
+                        <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#8C3A45]">
                           {lang === "bn"
-                            ? "তোমার গোপন ইনবক্স (কাউকে দিও না)"
+                            ? "গোপন ইনবক্স (কাউকে দিও না)"
                             : "Private Inbox (Keep Private)"}
                         </p>
                         <p className="text-xs text-[#564C44] mt-1">
@@ -1548,16 +1700,20 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                         readOnly
                         value={savedResult.inboxUrl}
                         onFocus={(e) => e.currentTarget.select()}
-                        className="min-w-0 flex-1 px-3.5 py-2.5 bg-[#FBF9F4] border border-[#8C3A45]/35 text-xs text-[#564C44] truncate"
+                        className="min-w-0 flex-1 min-h-[42px] px-3.5 py-2 bg-[#FBF9F4] border border-[#8C3A45]/35 text-xs text-[#564C44] truncate"
                       />
                       <button
                         type="button"
                         onClick={() =>
                           void handleCopy(savedResult.inboxUrl, setCopiedInbox)
                         }
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#8C3A45] text-[#8C3A45] bg-[#FCF9F2] text-xs font-medium hover:bg-[#8C3A45]/8 transition-colors cursor-pointer shrink-0 min-h-[42px]"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-[#8C3A45] text-[#8C3A45] bg-[#FCF9F2] text-xs font-medium hover:bg-[#8C3A45]/8 transition-colors cursor-pointer shrink-0 min-h-[42px] whitespace-nowrap"
                       >
-                        {copiedInbox ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedInbox ? (
+                          <Check className="w-3.5 h-3.5" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
                         <span>
                           {copiedInbox
                             ? lang === "bn"
@@ -1575,7 +1731,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                       onClick={() =>
                         onOpenInbox(savedResult.inboxKey, savedResult.privateKey)
                       }
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer"
+                      className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#8C3A45] text-[#FCF9F2] text-sm font-medium hover:bg-[#732D37] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Inbox className="w-4 h-4" strokeWidth={1.6} />
                       <span>
@@ -1584,26 +1740,26 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <button
                       type="button"
-                      onClick={onBackHome}
-                      className="inline-flex items-center gap-2 py-2 text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer"
+                      onClick={handleEditNote}
+                      className="inline-flex items-center gap-2 py-2 min-h-[44px] text-sm font-medium text-[#564C44] hover:text-[#211D1A] cursor-pointer whitespace-nowrap"
                     >
                       <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
-                      <span>{lang === "bn" ? "হোমে ফিরে যাও" : "Back Home"}</span>
+                      <span>{lang === "bn" ? "চিঠি সম্পাদনা" : "Edit Note"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleCreateAnother}
-                      className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-[#8C3A45] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 py-2 min-h-[44px] text-sm font-medium text-[#8C3A45] hover:underline cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="w-4 h-4" strokeWidth={1.8} />
                       <span>
                         {lang === "bn"
                           ? "আরেকজনের জন্য বানাও"
-                          : "Make Another for a Friend"}
+                          : "Make Another Note"}
                       </span>
                     </button>
                   </div>
