@@ -33,7 +33,7 @@ export const StepHeader: React.FC<StepHeaderProps> = ({
   const compactCreateLabel = lang === "bn" ? "বানাও" : "Create";
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F1EADE]/96 sm:bg-[#F1EADE]/88 sm:backdrop-blur-sm border-b border-[#CFC3AF]/75">
+    <header className="sticky top-0 z-40 w-full bg-[#F1EADE]/96 border-b border-[#CFC3AF]/75">
       <div className="max-w-5xl mx-auto px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <button

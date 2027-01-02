@@ -36,9 +36,9 @@ export const StepLetter: React.FC<StepLetterProps> = ({
     >
       <div className="w-full max-w-2xl mx-auto">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
           className="relative"
         >
           <div
@@ -70,9 +70,9 @@ export const StepLetter: React.FC<StepLetterProps> = ({
 
               <motion.h1
                 id="letter-heading"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.12 }}
+                transition={{ duration: 0.28, delay: 0.04 }}
                 className="font-serif text-3xl sm:text-4xl font-medium text-[#211D1A] mb-7"
               >
                 {copy.dear}{" "}
@@ -83,11 +83,11 @@ export const StepLetter: React.FC<StepLetterProps> = ({
                 {paragraphs.map((text, idx) => (
                   <motion.p
                     key={idx}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
-                      duration: 0.6,
-                      delay: 0.2 + idx * 0.15,
+                      duration: 0.28,
+                      delay: 0.06 + idx * 0.05,
                       ease: [0.16, 1, 0.3, 1],
                     }}
                     className={
@@ -104,7 +104,7 @@ export const StepLetter: React.FC<StepLetterProps> = ({
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.65, delay: 0.55 }}
+                transition={{ duration: 0.28, delay: 0.16 }}
                 className="mt-10 pt-6 border-t border-[#E0D6C3] flex flex-col sm:flex-row sm:items-end justify-between gap-4"
               >
                 <div>
@@ -120,7 +120,7 @@ export const StepLetter: React.FC<StepLetterProps> = ({
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  className="hidden sm:block w-11 h-13 object-cover mix-blend-multiply opacity-75 -rotate-[4deg]"
+                  className="hidden sm:block w-11 h-13 object-cover opacity-80 -rotate-[4deg]"
                 />
               </motion.div>
             </div>

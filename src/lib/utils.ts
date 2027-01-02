@@ -1,6 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import confetti from "canvas-confetti";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -36,34 +35,36 @@ export function triggerKeepsakeConfetti() {
 
   const colors = ["#8C3A45", "#B36A73", "#9E7D4B", "#D8C39E", "#EFE9DE"];
 
-  confetti({
-    particleCount: 42,
-    spread: 68,
-    startVelocity: 32,
-    origin: { y: 0.62 },
-    colors,
-    scalar: 0.9,
-    ticks: 180,
-  });
+  void import("canvas-confetti").then(({ default: confetti }) => {
+    confetti({
+      particleCount: 40,
+      spread: 68,
+      startVelocity: 32,
+      origin: { y: 0.62 },
+      colors,
+      scalar: 0.9,
+      ticks: 160,
+    });
 
-  window.setTimeout(() => {
-    confetti({
-      particleCount: 24,
-      angle: 60,
-      spread: 52,
-      origin: { x: 0.15, y: 0.68 },
-      colors,
-      scalar: 0.8,
-      ticks: 160,
-    });
-    confetti({
-      particleCount: 24,
-      angle: 120,
-      spread: 52,
-      origin: { x: 0.85, y: 0.68 },
-      colors,
-      scalar: 0.8,
-      ticks: 160,
-    });
-  }, 220);
+    window.setTimeout(() => {
+      confetti({
+        particleCount: 22,
+        angle: 60,
+        spread: 52,
+        origin: { x: 0.15, y: 0.68 },
+        colors,
+        scalar: 0.8,
+        ticks: 140,
+      });
+      confetti({
+        particleCount: 22,
+        angle: 120,
+        spread: 52,
+        origin: { x: 0.85, y: 0.68 },
+        colors,
+        scalar: 0.8,
+        ticks: 140,
+      });
+    }, 200);
+  });
 }

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useState, useCallback, useEffect, useRef } from "react";
 import { MotionConfig, AnimatePresence, motion } from "motion/react";
 import { Loader2 } from "lucide-react";
 import { AudioProvider, useAudio } from "./context/AudioContext";
@@ -6,17 +6,46 @@ import { ErrorBoundary } from "./components/keepsake/ErrorBoundary";
 import { PaperBackdrop } from "./components/keepsake/PaperBackdrop";
 import { StepHeader } from "./components/keepsake/StepHeader";
 import { LandingView } from "./components/keepsake/LandingView";
-import { InvalidLinkView } from "./components/keepsake/InvalidLinkView";
-import { CreatorStudio } from "./components/keepsake/CreatorStudio";
-import { SecretInboxView } from "./components/keepsake/SecretInboxView";
-import { MyNotesView } from "./components/keepsake/MyNotesView";
-import { StepEnvelope } from "./components/keepsake/StepEnvelope";
-import { StepLetter } from "./components/keepsake/StepLetter";
-import { StepMoments } from "./components/keepsake/StepMoments";
-import { StepChoice } from "./components/keepsake/StepChoice";
-import { StepReply } from "./components/keepsake/StepReply";
-import { StepSealed } from "./components/keepsake/StepSealed";
 import { DEMO_NOTE, STEPS, UI_COPY } from "./data/content";
+
+const InvalidLinkView = lazy(() =>
+  import("./components/keepsake/InvalidLinkView").then((m) => ({ default: m.InvalidLinkView })),
+);
+const CreatorStudio = lazy(() =>
+  import("./components/keepsake/CreatorStudio").then((m) => ({ default: m.CreatorStudio })),
+);
+const SecretInboxView = lazy(() =>
+  import("./components/keepsake/SecretInboxView").then((m) => ({ default: m.SecretInboxView })),
+);
+const MyNotesView = lazy(() =>
+  import("./components/keepsake/MyNotesView").then((m) => ({ default: m.MyNotesView })),
+);
+const StepEnvelope = lazy(() =>
+  import("./components/keepsake/StepEnvelope").then((m) => ({ default: m.StepEnvelope })),
+);
+const StepLetter = lazy(() =>
+  import("./components/keepsake/StepLetter").then((m) => ({ default: m.StepLetter })),
+);
+const StepMoments = lazy(() =>
+  import("./components/keepsake/StepMoments").then((m) => ({ default: m.StepMoments })),
+);
+const StepChoice = lazy(() =>
+  import("./components/keepsake/StepChoice").then((m) => ({ default: m.StepChoice })),
+);
+const StepReply = lazy(() =>
+  import("./components/keepsake/StepReply").then((m) => ({ default: m.StepReply })),
+);
+const StepSealed = lazy(() =>
+  import("./components/keepsake/StepSealed").then((m) => ({ default: m.StepSealed })),
+);
+
+function ViewFallback() {
+  return (
+    <div className="flex-1 flex items-center justify-center py-20 px-4">
+      <Loader2 className="w-5 h-5 animate-spin text-[#8C3A45]/80" aria-label="Loading" />
+    </div>
+  );
+}
 import { clearNoteHash } from "./lib/noteCodec";
 import {
   buildInboxUrl,
@@ -243,27 +272,27 @@ function AppContent() {
   const goToStep = useCallback((step: StepId) => {
     setCurrentStep(step);
     setMaxUnlockedStep((prev) => (step > prev ? step : prev));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleGoHome = useCallback(() => {
     clearNoteHash();
     setIsLiveCloudNote(false);
     setView("landing");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleOpenCreator = useCallback(() => {
     clearNoteHash();
     setIsLiveCloudNote(false);
     setView("create");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleOpenMyNotes = useCallback(() => {
     window.history.replaceState(null, "", "/#my-notes");
     setView("my-notes");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleOpenInbox = useCallback((inboxKey: string, privateKey?: string) => {
@@ -271,7 +300,7 @@ function AppContent() {
     setActiveInboxKey(inboxKey);
     setActiveInboxPrivateKey(privateKey);
     setView("inbox");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleOpenNoteById = useCallback((noteId: string) => {
@@ -283,7 +312,7 @@ function AppContent() {
       `${parsed.pathname}${parsed.search}${parsed.hash}`,
     );
     window.dispatchEvent(new PopStateEvent("popstate"));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handlePreviewNote = useCallback((payload: NotePayload) => {
@@ -296,7 +325,7 @@ function AppContent() {
     setSelectedChoice(null);
     setReceipt(null);
     setView("open");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleEnvelopeOpened = useCallback(() => {
@@ -321,7 +350,7 @@ function AppContent() {
     setSelectedChoice(null);
     setCurrentStep(0);
     setMaxUnlockedStep(0);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }, []);
 
   const copy = UI_COPY[lang];
@@ -344,132 +373,134 @@ function AppContent() {
             />
 
             <main className="relative z-10 flex-1 flex flex-col">
-              <AnimatePresence mode="wait">
-                {view === "landing" && (
-                  <motion.div
-                    key="view-landing"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="flex-1 flex flex-col"
-                  >
-                    <LandingView
-                      lang={lang}
-                      onStartCreate={handleOpenCreator}
-                      onPreviewSample={() =>
-                        handlePreviewNote({
-                          ...DEMO_NOTE,
-                          lang,
-                        })
-                      }
-                    />
-                  </motion.div>
-                )}
+              <Suspense fallback={<ViewFallback />}>
+                <AnimatePresence mode="wait">
+                  {view === "landing" && (
+                    <motion.div
+                      key="view-landing"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <LandingView
+                        lang={lang}
+                        onStartCreate={handleOpenCreator}
+                        onPreviewSample={() =>
+                          handlePreviewNote({
+                            ...DEMO_NOTE,
+                            lang,
+                          })
+                        }
+                      />
+                    </motion.div>
+                  )}
 
-                {view === "invalid" && (
-                  <motion.div
-                    key="view-invalid"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="flex-1 flex flex-col"
-                  >
-                    <InvalidLinkView
-                      lang={lang}
-                      onStartCreate={handleOpenCreator}
-                      onPreviewSample={() =>
-                        handlePreviewNote({ ...DEMO_NOTE, lang })
-                      }
-                    />
-                  </motion.div>
-                )}
+                  {view === "invalid" && (
+                    <motion.div
+                      key="view-invalid"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <InvalidLinkView
+                        lang={lang}
+                        onStartCreate={handleOpenCreator}
+                        onPreviewSample={() =>
+                          handlePreviewNote({ ...DEMO_NOTE, lang })
+                        }
+                      />
+                    </motion.div>
+                  )}
 
-                {view === "create" && (
-                  <motion.div
-                    key="view-create"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="flex-1 flex flex-col"
-                  >
-                    <CreatorStudio
-                      lang={lang}
-                      onLangChange={setLang}
-                      onPreviewNote={handlePreviewNote}
-                      onOpenInbox={handleOpenInbox}
-                      onBackHome={handleGoHome}
-                    />
-                  </motion.div>
-                )}
+                  {view === "create" && (
+                    <motion.div
+                      key="view-create"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <CreatorStudio
+                        lang={lang}
+                        onLangChange={setLang}
+                        onPreviewNote={handlePreviewNote}
+                        onOpenInbox={handleOpenInbox}
+                        onBackHome={handleGoHome}
+                      />
+                    </motion.div>
+                  )}
 
-                {view === "my-notes" && (
-                  <motion.div
-                    key="view-my-notes"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="flex-1 flex flex-col"
-                  >
-                    <MyNotesView
-                      lang={lang}
-                      onOpenInbox={handleOpenInbox}
-                      onCreateNew={handleOpenCreator}
-                    />
-                  </motion.div>
-                )}
+                  {view === "my-notes" && (
+                    <motion.div
+                      key="view-my-notes"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <MyNotesView
+                        lang={lang}
+                        onOpenInbox={handleOpenInbox}
+                        onCreateNew={handleOpenCreator}
+                      />
+                    </motion.div>
+                  )}
 
-                {view === "inbox" && activeInboxKey && (
-                  <motion.div
-                    key={`view-inbox-${activeInboxKey}`}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="flex-1 flex flex-col"
-                  >
-                    <SecretInboxView
-                      inboxKey={activeInboxKey}
-                      privateKey={activeInboxPrivateKey}
-                      lang={lang}
-                      onOpenNote={handleOpenNoteById}
-                      onCreateNew={handleOpenCreator}
-                      onOpenMyNotes={handleOpenMyNotes}
-                    />
-                  </motion.div>
-                )}
+                  {view === "inbox" && activeInboxKey && (
+                    <motion.div
+                      key={`view-inbox-${activeInboxKey}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="flex-1 flex flex-col"
+                    >
+                      <SecretInboxView
+                        inboxKey={activeInboxKey}
+                        privateKey={activeInboxPrivateKey}
+                        lang={lang}
+                        onOpenNote={handleOpenNoteById}
+                        onCreateNew={handleOpenCreator}
+                        onOpenMyNotes={handleOpenMyNotes}
+                      />
+                    </motion.div>
+                  )}
 
-                {view === "open" && cloudLoading && (
-                  <motion.div
-                    key="view-open-loading"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex items-center justify-center px-4 py-16"
-                  >
-                    <div className="cotton-sheet border border-[#D5C9B6] p-10 text-center max-w-sm w-full">
-                      <Loader2 className="w-6 h-6 animate-spin text-[#8C3A45] mx-auto mb-3" />
-                      <p className="font-serif text-xl text-[#211D1A]">
-                        {lang === "bn"
-                          ? "সিল করা খামটি আনা হচ্ছে..."
-                          : "Retrieving your sealed envelope..."}
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
+                  {view === "open" && cloudLoading && (
+                    <motion.div
+                      key="view-open-loading"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.14 }}
+                      className="flex-1 flex items-center justify-center px-4 py-16"
+                    >
+                      <div className="cotton-sheet border border-[#D5C9B6] p-10 text-center max-w-sm w-full">
+                        <Loader2 className="w-6 h-6 animate-spin text-[#8C3A45] mx-auto mb-3" />
+                        <p className="font-serif text-xl text-[#211D1A]">
+                          {lang === "bn"
+                            ? "সিল করা খামটি আনা হচ্ছে..."
+                            : "Retrieving your sealed envelope..."}
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
 
-                {view === "open" && !cloudLoading && (
-                  <motion.div
-                    key={`view-open-${currentStep}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                    className="flex-1 flex flex-col"
-                  >
+                  {view === "open" && !cloudLoading && (
+                    <motion.div
+                      key={`view-open-${currentStep}`}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="flex-1 flex flex-col"
+                    >
                     {currentStep === 0 && (
                       <StepEnvelope
                         payload={activeNote}
@@ -535,8 +566,9 @@ function AppContent() {
                       />
                     )}
                   </motion.div>
-                )}
-              </AnimatePresence>
+                  )}
+                </AnimatePresence>
+              </Suspense>
             </main>
 
             <footer className="relative z-10 border-t border-[#DFD5C3]/80 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] px-5 sm:px-8">

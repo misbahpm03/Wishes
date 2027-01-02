@@ -24,8 +24,8 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
   const handleOpen = () => {
     if (stage !== "sealed") return;
     setStage("breaking");
-    window.setTimeout(() => setStage("opening"), 340);
-    window.setTimeout(() => onOpen(), 1200);
+    window.setTimeout(() => setStage("opening"), 180);
+    window.setTimeout(() => onOpen(), 720);
   };
 
   return (
@@ -35,9 +35,9 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
     >
       <div className="w-full max-w-xl mx-auto flex flex-col items-center text-center">
         <motion.p
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           className="text-[12px] tracking-[0.2em] uppercase text-[#70645A] mb-5"
         >
           {lang === "bn" ? modeInfo.kickerBn : modeInfo.kickerEn}
@@ -45,9 +45,9 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
 
         <motion.h1
           id="envelope-heading"
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.3, delay: 0.03, ease: [0.16, 1, 0.3, 1] }}
           className={
             payload.isAnonymous && payload.anonymousHint?.trim()
               ? "font-serif text-4xl sm:text-5xl font-medium tracking-tight text-[#211D1A] text-balance mb-4"
@@ -62,9 +62,9 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
 
         {payload.isAnonymous && payload.anonymousHint?.trim() && (
           <motion.p
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.14 }}
+            transition={{ duration: 0.28, delay: 0.05 }}
             className="font-serif italic text-base sm:text-lg text-[#564C44] max-w-md mb-10"
           >
             {lang === "bn" ? "ইঙ্গিত: " : "Clue: "}“{payload.anonymousHint.trim()}”
@@ -73,9 +73,9 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
 
         {/* Interactive Tactile Linen Envelope */}
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.97 }}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.85, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.34, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-full max-w-[460px] perspective-1200 mb-12"
         >
           <div
@@ -121,7 +121,7 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
                 y: stage === "opening" ? "-44%" : "0%",
                 opacity: stage === "opening" ? 1 : 0.95,
               }}
-              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="absolute left-[7%] right-[7%] top-[10%] bottom-[12%] bg-[#FCF9F2] border border-[#DDD5C7] shadow-sm flex flex-col items-center justify-center px-6 z-10"
             >
               <span className="font-cursive text-3xl sm:text-4xl text-[#8C3A45] mb-1">
@@ -189,14 +189,14 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
                 rotateX: stage === "opening" ? 175 : 0,
                 zIndex: stage === "opening" ? 5 : 30,
               }}
-              transition={{ duration: 0.65, ease: [0.4, 0, 0.2, 1] }}
+              transition={{ duration: 0.44, ease: [0.4, 0, 0.2, 1] }}
               style={{ transformOrigin: "top center", transformStyle: "preserve-3d" }}
               className="absolute inset-x-0 top-0 h-[57%] pointer-events-none"
             >
               <svg
                 viewBox="0 0 460 172"
                 preserveAspectRatio="none"
-                className="w-full h-full drop-shadow-[0_6px_12px_rgba(52,39,28,0.12)]"
+                className="w-full h-full"
               >
                 <polygon points="0,0 460,0 230,170" fill="#F4EEE3" stroke="#CFC3AE" strokeWidth="1" />
                 <polygon points="18,4 442,4 230,154" fill="none" stroke="rgba(158, 125, 75, 0.28)" strokeWidth="0.9" />
@@ -210,13 +210,13 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
                 stage === "sealed"
                   ? { scale: 1, opacity: 1, y: 0, rotate: 0 }
                   : stage === "breaking"
-                    ? { scale: 1.12, opacity: 0.85, y: -12, rotate: -10 }
-                    : { scale: 0.6, opacity: 0, y: -36, rotate: -18 }
+                    ? { scale: 1.1, opacity: 0.85, y: -10, rotate: -10 }
+                    : { scale: 0.65, opacity: 0, y: -28, rotate: -16 }
               }
-              transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
               className="absolute left-1/2 top-[42%] sm:top-[47%] -translate-x-1/2 -translate-y-1/2 z-40"
             >
-              <div className="wax-seal w-12 h-12 sm:w-[70px] sm:h-[70px] rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+              <div className="wax-seal w-12 h-12 sm:w-[70px] sm:h-[70px] rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <div className="wax-seal-ring w-9 h-9 sm:w-[54px] sm:h-[54px] rounded-full border border-[#F5D6DA]/30 flex items-center justify-center">
                   <span className="font-cursive text-lg sm:text-3xl text-[#F8E9E4] leading-none pt-0.5 sm:pt-1">
                     {initial}
@@ -228,9 +228,9 @@ export const StepEnvelope: React.FC<StepEnvelopeProps> = ({
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.28, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col items-center gap-4"
         >
           <button

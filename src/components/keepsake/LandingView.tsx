@@ -22,9 +22,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
       <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
         {/* Left: Editorial Headline & Primary Actions */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-6 text-center lg:text-left"
         >
           <p className="text-[12px] tracking-[0.22em] uppercase text-[#70645A] mb-4">
@@ -69,9 +69,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
         {/* Right: Tactile Sample Sealed Envelope Preview */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.85, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.38, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
           className="lg:col-span-6 flex justify-center w-full"
         >
           <button

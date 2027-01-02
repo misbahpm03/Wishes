@@ -12,7 +12,8 @@ export const PaperBackdrop: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#EFE8DA]"
+      className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#EFE8DA] isolate"
+      style={{ contain: "strict", transform: "translate3d(0,0,0)" }}
     >
       {/* Full-bleed handmade cotton-rag paper texture */}
       <img
@@ -53,7 +54,7 @@ export const PaperBackdrop: React.FC = () => {
         src={watercolorCornerImg}
         alt=""
         decoding="async"
-        className="fixed -bottom-10 -left-16 sm:-bottom-8 sm:-left-10 w-36 sm:w-64 lg:w-[340px] mix-blend-multiply opacity-30 sm:opacity-75 -rotate-[2deg] select-none"
+        className="fixed -bottom-10 -left-16 sm:-bottom-8 sm:-left-10 w-36 sm:w-64 lg:w-[340px] sm:mix-blend-multiply opacity-25 sm:opacity-75 -rotate-[2deg] select-none"
       />
 
       {/* Inverted botanical sprig (Top-Right, tablet/desktop only) */}
@@ -69,7 +70,7 @@ export const PaperBackdrop: React.FC = () => {
         src={driedRoseEphemeraImg}
         alt=""
         decoding="async"
-        className="fixed -bottom-6 -right-8 sm:bottom-2 sm:right-2 lg:bottom-5 lg:right-6 w-24 sm:w-40 lg:w-52 mix-blend-multiply opacity-28 sm:opacity-85 rotate-[8deg] select-none"
+        className="fixed -bottom-6 -right-8 sm:bottom-2 sm:right-2 lg:bottom-5 lg:right-6 w-24 sm:w-40 lg:w-52 sm:mix-blend-multiply opacity-25 sm:opacity-85 rotate-[8deg] select-none"
       />
 
       {/* Subtle vintage sepia postmark (Desktop only) */}
@@ -111,11 +112,12 @@ export const PaperBackdrop: React.FC = () => {
         <path d="M100 80 Q122 72, 144 80 T188 80" stroke="currentColor" strokeWidth="0.85" />
       </svg>
 
-      {/* Soft depth vignette around screen edges */}
+      {/* Soft depth vignette around screen edges (radial gradient instead of expensive inset box-shadow) */}
       <div
         className="absolute inset-0"
         style={{
-          boxShadow: "inset 0 0 90px rgba(84, 64, 42, 0.14)",
+          background:
+            "radial-gradient(ellipse at center, transparent 58%, rgba(84, 64, 42, 0.14) 100%)",
         }}
       />
     </div>
